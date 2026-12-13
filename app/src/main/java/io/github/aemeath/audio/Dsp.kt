@@ -93,3 +93,28 @@ class SmoothRandom(
         return min + (max - min) * (from + (to - from) * s)
     }
 }
+
+/** Número aleatorio entre [from] y [to]. */
+fun Random.range(from: Float, to: Float): Float = from + nextFloat() * (to - from)
+
+/** Impacto breve: ruido filtrado que se apaga rápido (gotas, golpes, chasquidos). */
+class Drop {
+    private val filter = Biquad()
+    private var env = 0f
+    private var amp = 0f
+    private var decay = 0.99f
+
+    fun fire(freq: Float, q: Float, amplitude: Float, ms: Float) {
+        filter.set(Biquad.Type.BAND_PASS, freq, q)
+        env = 1f
+        amp = amplitude
+        decay = kotlin.math.exp(-1f / (SAMPLE_RATE * ms / 1000f))
+    }
+
+    fun process(noise: Float): Float {
+        if (env < 0.001f) return 0f
+        val v = filter.process(noise) * env * amp
+        env *= decay
+        return v
+    }
+}

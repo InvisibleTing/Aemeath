@@ -58,67 +58,6 @@ class BrownNoise : SoundGenerator() {
     }
 }
 
-class Rain : SoundGenerator() {
-    private val pink = PinkNoise()
-    private val hp = Biquad().set(HIGH_PASS, 400f)
-    private val lp = Biquad().set(LOW_PASS, 6000f)
-    private val intensity = SmoothRandom(8f, 0.75f, 1f, rnd)
-    private val dropFilter = Biquad()
-    private var dropEnv = 0f
-    private var dropAmp = 0f
-    private var dropDecay = 0.99f
-
-    override fun next(): Float {
-        var s = lp.process(hp.process(pink.next())) * intensity.next()
-        // Gotas individuales (~25 por segundo)
-        if (rnd.nextFloat() < 25f / SAMPLE_RATE) {
-            dropEnv = 1f
-            dropAmp = 0.15f + rnd.nextFloat() * 0.35f
-            dropDecay = exp(-1f / (SAMPLE_RATE * (0.004f + rnd.nextFloat() * 0.012f)))
-            dropFilter.set(BAND_PASS, 1500f + rnd.nextFloat() * 4000f, 2f)
-        }
-        if (dropEnv > 0.001f) {
-            s += dropFilter.process(white()) * dropEnv * dropAmp
-            dropEnv *= dropDecay
-        }
-        return s
-    }
-}
-
-class Thunder : SoundGenerator() {
-    private val brown = BrownNoise()
-    private val lp = Biquad()
-    private val rumble = SmoothRandom(0.4f, 0.3f, 1f, rnd)
-    private var wait = nextWait(4f)
-    private var t = 0
-    private var len = 1
-    private var active = false
-    private var amp = 1f
-
-    private fun nextWait(minSec: Float) = ((minSec + rnd.nextFloat() * 30f) * SAMPLE_RATE).toInt()
-
-    override fun next(): Float {
-        if (!active) {
-            if (--wait <= 0) {
-                active = true
-                t = 0
-                len = ((4f + rnd.nextFloat() * 5f) * SAMPLE_RATE).toInt()
-                amp = 0.5f + rnd.nextFloat() * 0.5f
-                lp.set(LOW_PASS, 120f + rnd.nextFloat() * 200f, 0.8f)
-            }
-            return 0f
-        }
-        val x = t.toFloat() / len
-        val env = if (x < 0.08f) smooth(x / 0.08f) else exp(-(x - 0.08f) * 4f) * (1f - x)
-        t++
-        if (t >= len) {
-            active = false
-            wait = nextWait(12f)
-        }
-        return lp.process(brown.next()) * env * rumble.next() * amp
-    }
-}
-
 class Ocean : SoundGenerator() {
     private val brown = BrownNoise()
     private val pink = PinkNoise()

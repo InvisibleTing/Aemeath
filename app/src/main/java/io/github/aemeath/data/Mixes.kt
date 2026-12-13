@@ -3,15 +3,20 @@ package io.github.aemeath.data
 import android.content.Context
 import io.github.aemeath.audio.SoundType
 import io.github.aemeath.audio.SoundType.BROWN
+import io.github.aemeath.audio.SoundType.CAFE
 import io.github.aemeath.audio.SoundType.CRICKETS
 import io.github.aemeath.audio.SoundType.FAN
 import io.github.aemeath.audio.SoundType.FIRE
 import io.github.aemeath.audio.SoundType.HEARTBEAT
+import io.github.aemeath.audio.SoundType.HIGHWAY
 import io.github.aemeath.audio.SoundType.OCEAN
 import io.github.aemeath.audio.SoundType.PINK
+import io.github.aemeath.audio.SoundType.PURR
 import io.github.aemeath.audio.SoundType.RAIN
+import io.github.aemeath.audio.SoundType.ROOF_RAIN
 import io.github.aemeath.audio.SoundType.STREAM
 import io.github.aemeath.audio.SoundType.THUNDER
+import io.github.aemeath.audio.SoundType.TRAIN
 import io.github.aemeath.audio.SoundType.WIND
 import org.json.JSONArray
 import org.json.JSONObject
@@ -26,6 +31,10 @@ val PRESET_MIXES = listOf(
     Mix("Calma profunda", mapOf(BROWN to 0.7f)),
     Mix("Arrullo de bebé", mapOf(PINK to 0.5f, HEARTBEAT to 0.6f)),
     Mix("Ventilador y lluvia", mapOf(FAN to 0.6f, RAIN to 0.35f)),
+    Mix("Viaje en tren de noche", mapOf(TRAIN to 0.7f, RAIN to 0.3f)),
+    Mix("Tarde en el café", mapOf(CAFE to 0.6f, RAIN to 0.3f)),
+    Mix("Ciudad bajo la lluvia", mapOf(HIGHWAY to 0.45f, ROOF_RAIN to 0.5f)),
+    Mix("Siesta con gato", mapOf(PURR to 0.65f, FIRE to 0.3f)),
 )
 
 /** Guardado local sencillo con SharedPreferences + JSON (sin dependencias). */

@@ -7,7 +7,7 @@ Sin anuncios, sin cuentas, sin internet y sin rastreo.
 
 ## Funciones
 
-- **12 sonidos** generados en tiempo real: lluvia, truenos lejanos, olas, arroyo, viento, fogata, grillos, ventilador, latido y ruido blanco, rosa y marrón.
+- **18 sonidos** generados en tiempo real: lluvia, lluvia en el techo, truenos, olas, arroyo, viento, fogata, grillos, tren nocturno, autopista, mercado, cafetería, gato ronroneando, ventilador, latido y ruido blanco, rosa y marrón.
 - **Mezclador**: combina varios sonidos, cada uno con su propio volumen.
 - **Temporizador** (15 min a 2 h) con **desvanecimiento suave** al final.
 - **Mezclas guardadas** y 7 mezclas sugeridas.
@@ -32,7 +32,10 @@ te muestra lo que trae y se instala con un toque.
 
 ## Cómo se publican las versiones
 
-Cada `git push` a la rama `main` hace que GitHub Actions:
+Para publicar cambios basta con **subir el zip del proyecto** a la raíz del repositorio
+(Add file → Upload files), escribiendo en el mensaje qué cambió. También funciona con `git push`.
+
+Cada vez, GitHub Actions:
 
 1. Compile el APK firmado con la clave del proyecto.
 2. Publique la versión `v1.0.N` en Releases, con un informe de novedades.

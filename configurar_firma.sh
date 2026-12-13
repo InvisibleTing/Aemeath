@@ -3,6 +3,12 @@
 # Se ejecuta UNA sola vez, en Codespaces, antes del primer "git push".
 set -e
 
+# Si la clave ya está guardada en GitHub, no crear otra: rompería las actualizaciones
+if gh secret list 2>/dev/null | grep -q KEYSTORE_BASE64 || env -u GITHUB_TOKEN gh secret list 2>/dev/null | grep -q KEYSTORE_BASE64; then
+  echo "Tu repositorio ya tiene su clave de firma guardada. No hace falta volver a ejecutar este script."
+  exit 0
+fi
+
 if [ -f aemeath-firma.jks ]; then
   echo "Ya existe aemeath-firma.jks. No la vuelvo a crear para no perder tu firma."
   exit 0
