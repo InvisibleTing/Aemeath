@@ -7,6 +7,7 @@ import io.github.aemeath.audio.MixerEngine
 import io.github.aemeath.audio.SoundType
 import io.github.aemeath.data.Mix
 import io.github.aemeath.data.MixStore
+import io.github.aemeath.data.SleepDiary
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,6 +96,7 @@ object SoundController {
         _sounds.value.forEach { (type, volume) -> engine.setVolume(type, volume) }
         if (timerJob == null) engine.setMaster(1f)
         engine.start()
+        SleepDiary.onSoundsStarted(_sounds.value.keys)
         if (!_isPlaying.value) {
             _isPlaying.value = true
             ContextCompat.startForegroundService(

@@ -7,7 +7,8 @@ Sin anuncios, sin cuentas, sin internet y sin rastreo.
 
 ## Funciones
 
-- **18 sonidos** generados en tiempo real: lluvia, lluvia en el techo, truenos, olas, arroyo, viento, fogata, grillos, tren nocturno, autopista, mercado, cafetería, gato ronroneando, ventilador, latido y ruido blanco, rosa y marrón.
+- **22 sonidos** generados en tiempo real, en 5 categorías: lluvia y tormenta, naturaleza (con pájaros), calma (cuenco tibetano, campanas de viento, gato ronroneando, latido), ciudad y casa (tren, autopista, mercado, cafetería, reloj, ventilador) y ruidos de color.
+- **Diario de sueño**: registra tus noches, las califica de 0 a 100 y muestra estadísticas por semana, mes y año. Todo se queda en tu teléfono.
 - **Mezclador**: combina varios sonidos, cada uno con su propio volumen.
 - **Temporizador** (15 min a 2 h) con **desvanecimiento suave** al final.
 - **Mezclas guardadas** y 7 mezclas sugeridas.

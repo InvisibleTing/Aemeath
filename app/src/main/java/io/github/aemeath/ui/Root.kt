@@ -24,8 +24,9 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 private val TABS = listOf(
-    "Sonidos" to "🎧",
+    "Inicio" to "🌙",
     "Mezclas" to "🎚️",
+    "Diario" to "📔",
     "Respirar" to "🌬️",
 )
 
@@ -63,11 +64,37 @@ fun AemeathRoot() {
                 .padding(padding),
         ) {
             when (tab) {
-                0 -> SoundsScreen(onRest = { resting = true })
+                0 -> HomeScreen(onRest = { resting = true }, onOpenDiary = { tab = 2 })
                 1 -> MixesScreen(onMixApplied = { tab = 0 })
+                2 -> DiaryScreen()
                 else -> BreathingScreen()
             }
         }
+    }
+    MorningCheckInHost()
+}
+
+/** Hora actual que se actualiza cada [periodMs] milisegundos. */
+@Composable
+fun rememberNow(periodMs: Long = 1000L): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(periodMs) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(periodMs)
+        }
+    }
+    return now
+}
+
+/** "7 h 25 min" a partir de minutos. */
+fun formatDuration(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> "$m min"
+        m == 0 -> "$h h"
+        else -> "$h h $m min"
     }
 }
 
