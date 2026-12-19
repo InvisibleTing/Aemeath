@@ -103,7 +103,7 @@ private fun MixRow(mix: Mix, onPlay: () -> Unit, onDelete: (() -> Unit)?) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(colors.surfaceContainerHigh)
+            .background(colors.surfaceContainerHigh.copy(alpha = 0.82f))
             .clickable(onClick = onPlay)
             .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
     ) {

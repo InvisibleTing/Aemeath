@@ -1,7 +1,6 @@
 package io.github.aemeath.ui
 
 import android.widget.Toast
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,19 +39,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.aemeath.R
 import io.github.aemeath.audio.SoundCategory
 import io.github.aemeath.audio.SoundType
 import io.github.aemeath.data.OpenNight
@@ -133,28 +127,15 @@ private fun Hero(lastNight: SleepNight?, onOpenDiary: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(190.dp)
-            .clip(RoundedCornerShape(28.dp)),
+            .height(132.dp),
     ) {
-        Image(
-            painterResource(R.drawable.intro_art),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = BiasAlignment(0f, -0.45f),
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0x2205071A), Color(0x6605071A), Color(0xEE05071A)))),
-        )
         Column(
             Modifier
                 .align(Alignment.BottomStart)
-                .padding(18.dp),
+                .padding(start = 4.dp, bottom = 8.dp),
         ) {
-            Text(greeting, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-            Text(date, fontSize = 14.sp, color = Color(0xFFD6DCF5))
+            Text(greeting, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            Text(date, fontSize = 15.sp, color = Color(0xFFE6D8F7))
         }
         if (lastNight != null) {
             val color = scoreColor(lastNight.score)
@@ -164,7 +145,7 @@ private fun Hero(lastNight: SleepNight?, onOpenDiary: () -> Unit) {
                     .align(Alignment.TopEnd)
                     .padding(12.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0xAA05071A))
+                    .background(Color(0xAA12082A))
                     .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(50))
                     .clickable(onClick = onOpenDiary)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -308,7 +289,7 @@ private fun SoundTile(type: SoundType, active: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (active) colors.primaryContainer else colors.surfaceContainer)
+            .background(if (active) colors.primaryContainer.copy(alpha = 0.9f) else colors.surfaceContainer.copy(alpha = 0.72f))
             .border(1.dp, if (active) colors.primary.copy(alpha = 0.7f) else colors.outline.copy(alpha = 0.25f), shape)
             .clickable { SoundController.toggle(type) }
             .padding(vertical = 12.dp, horizontal = 6.dp),

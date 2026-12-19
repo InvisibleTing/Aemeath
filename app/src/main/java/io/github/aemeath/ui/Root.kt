@@ -1,5 +1,7 @@
 package io.github.aemeath.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -19,6 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import io.github.aemeath.R
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -40,38 +47,61 @@ fun AemeathRoot() {
         return
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                TABS.forEachIndexed { index, (label, emoji) ->
-                    NavigationBarItem(
-                        selected = tab == index,
-                        onClick = { tab = index },
-                        icon = { Text(emoji, fontSize = 20.sp) },
-                        label = { Text(label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        ),
-                    )
+    Box(Modifier.fillMaxSize()) {
+        AppBackground()
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)) {
+                    TABS.forEachIndexed { index, (label, emoji) ->
+                        NavigationBarItem(
+                            selected = tab == index,
+                            onClick = { tab = index },
+                            icon = { Text(emoji, fontSize = 20.sp) },
+                            label = { Text(label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
+                        )
+                    }
                 }
-            }
-        },
-    ) { padding ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            when (tab) {
-                0 -> HomeScreen(onRest = { resting = true }, onOpenDiary = { tab = 2 })
-                1 -> MixesScreen(onMixApplied = { tab = 0 })
-                2 -> DiaryScreen()
-                else -> BreathingScreen()
+            },
+        ) { padding ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) {
+                when (tab) {
+                    0 -> HomeScreen(onRest = { resting = true }, onOpenDiary = { tab = 2 })
+                    1 -> MixesScreen(onMixApplied = { tab = 0 })
+                    2 -> DiaryScreen()
+                    else -> BreathingScreen()
+                }
             }
         }
     }
     MorningCheckInHost()
+}
+
+/** La imagen del cielo rosa de fondo, oscurecida para que el texto se lea bien. */
+@Composable
+fun AppBackground() {
+    Image(
+        painterResource(R.drawable.app_background),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+    )
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0x9912082A), Color(0xB312082A), Color(0xE612082A)),
+                ),
+            ),
+    )
 }
 
 /** Hora actual que se actualiza cada [periodMs] milisegundos. */

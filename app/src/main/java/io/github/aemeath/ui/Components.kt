@@ -37,10 +37,11 @@ fun NightCard(
             .clip(shape)
             .background(
                 Brush.verticalGradient(
+                    // Semitransparente: deja ver un poco el cielo de fondo
                     if (highlight) {
-                        listOf(colors.primaryContainer, colors.surfaceContainerHigh)
+                        listOf(colors.primaryContainer.copy(alpha = 0.88f), colors.surfaceContainerHigh.copy(alpha = 0.82f))
                     } else {
-                        listOf(colors.surfaceContainerHigh, colors.surfaceContainer)
+                        listOf(colors.surfaceContainerHigh.copy(alpha = 0.82f), colors.surfaceContainer.copy(alpha = 0.72f))
                     },
                 ),
             )

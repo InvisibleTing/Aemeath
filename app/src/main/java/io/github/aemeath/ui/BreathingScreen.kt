@@ -147,7 +147,7 @@ fun BreathingScreen() {
                         scaleY = scale.value
                     }
                     .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFF5B8CFF), Color(0xFF1C2A6E)))),
+                    .background(Brush.radialGradient(listOf(Color(0xFFF5A6D3), Color(0xFF5A2C80)))),
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
