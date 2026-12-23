@@ -15,6 +15,8 @@ Sin anuncios, sin cuentas, sin internet y sin rastreo.
 - **Respiración guiada**: 4-7-8, caja y coherente, con animación.
 - **Modo reposo**: pantalla negra con reloj tenue y brillo al mínimo.
 - Sigue sonando con la **pantalla apagada** y se controla desde la notificación.
+- **Botón en Ajustes rápidos y widget** para reproducir o pausar sin abrir la app.
+- **Ajustes**: cristal líquido, decoración de temporada, guía de batería, respaldo del diario y mezclas, informe técnico y búsqueda de actualizaciones.
 - Tema oscuro pensado para la noche.
 
 ### ¿Por qué los sonidos se generan por código?

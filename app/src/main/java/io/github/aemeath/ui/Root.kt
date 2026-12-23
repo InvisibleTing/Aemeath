@@ -21,6 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import io.github.aemeath.data.AppSettings
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -42,13 +46,28 @@ fun AemeathRoot() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var resting by rememberSaveable { mutableStateOf(false) }
 
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    val glass by AppSettings.glass.collectAsState()
+    val seasonalOn by AppSettings.seasonal.collectAsState()
+    val snow = seasonalOn && AppSettings.isHolidaySeason()
+
     if (resting) {
         RestScreen(onExit = { resting = false })
         return
     }
+    if (showSettings) {
+        Box(Modifier.fillMaxSize()) {
+            AppBackground(blurred = glass)
+            if (snow) Snowfall(Modifier.fillMaxSize())
+            SettingsScreen(onBack = { showSettings = false })
+        }
+        MorningCheckInHost()
+        return
+    }
 
     Box(Modifier.fillMaxSize()) {
-        AppBackground()
+        AppBackground(blurred = glass)
+        if (snow) Snowfall(Modifier.fillMaxSize())
         Scaffold(
             containerColor = Color.Transparent,
             bottomBar = {
@@ -73,7 +92,7 @@ fun AemeathRoot() {
                     .padding(padding),
             ) {
                 when (tab) {
-                    0 -> HomeScreen(onRest = { resting = true }, onOpenDiary = { tab = 2 })
+                    0 -> HomeScreen(onRest = { resting = true }, onOpenDiary = { tab = 2 }, onOpenSettings = { showSettings = true })
                     1 -> MixesScreen(onMixApplied = { tab = 0 })
                     2 -> DiaryScreen()
                     else -> BreathingScreen()
@@ -86,12 +105,13 @@ fun AemeathRoot() {
 
 /** La imagen del cielo rosa de fondo, oscurecida para que el texto se lea bien. */
 @Composable
-fun AppBackground() {
+fun AppBackground(blurred: Boolean = false) {
     Image(
         painterResource(R.drawable.app_background),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize(),
+        // Cristal líquido: el cielo se desenfoca (Android 12+; en versiones anteriores no tiene efecto)
+        modifier = if (blurred) Modifier.fillMaxSize().blur(22.dp) else Modifier.fillMaxSize(),
     )
     Box(
         Modifier

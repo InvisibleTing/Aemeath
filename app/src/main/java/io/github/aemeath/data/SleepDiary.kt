@@ -108,6 +108,17 @@ object SleepDiary {
         return night
     }
 
+    /** Une noches de un respaldo (las que ya tienes no se duplican). Devuelve cuántas se añadieron. */
+    fun importNights(list: List<SleepNight>): Int {
+        val existing = _nights.value.map { it.bedtime }.toSet()
+        val fresh = list.filter { it.bedtime !in existing }.distinctBy { it.bedtime }
+        if (fresh.isEmpty()) return 0
+        val updated = (_nights.value + fresh).sortedBy { it.bedtime }
+        _nights.value = updated
+        saveNights(updated)
+        return fresh.size
+    }
+
     fun delete(night: SleepNight) {
         val updated = _nights.value - night
         _nights.value = updated

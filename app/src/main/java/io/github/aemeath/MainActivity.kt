@@ -1,6 +1,7 @@
 package io.github.aemeath
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -16,12 +17,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.aemeath.playback.SoundController
 import io.github.aemeath.ui.IntroScreen
 import io.github.aemeath.ui.UpdateHost
 import io.github.aemeath.ui.AemeathRoot
 import io.github.aemeath.ui.AemeathTheme
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Lo envían el widget y el botón de Ajustes rápidos: abrir y empezar la última mezcla. */
+        const val ACTION_PLAY = "io.github.aemeath.PLAY"
+    }
+
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -36,9 +43,12 @@ class MainActivity : ComponentActivity() {
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        val fromShortcut = intent?.action == ACTION_PLAY
+        if (fromShortcut && savedInstanceState == null) SoundController.play()
         setContent {
             AemeathTheme {
-                var showIntro by rememberSaveable { mutableStateOf(true) }
+                // Desde el widget o los Ajustes rápidos no se muestra la animación de entrada
+                var showIntro by rememberSaveable { mutableStateOf(!fromShortcut) }
                 // La app se dibuja debajo; la intro se recoge encima y la revela
                 Box(Modifier.fillMaxSize()) {
                     AemeathRoot()
@@ -46,5 +56,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ACTION_PLAY) SoundController.play()
     }
 }

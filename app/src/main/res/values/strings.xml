@@ -4,4 +4,7 @@
     <string name="channel_name">Reproducción</string>
     <string name="channel_description">Controles de los sonidos para dormir</string>
     <string name="stop">Detener</string>
+    <string name="widget_description">Reproduce o pausa tu mezcla</string>
+    <string name="widget_play">Reproducir</string>
+    <string name="tile_label">Aemeath</string>
 </resources>

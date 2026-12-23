@@ -83,7 +83,16 @@ object SoundController {
         play()
     }
 
-    private fun persist() = store.saveLastSounds(_sounds.value)
+    private var notifiedKeys: Set<SoundType> = emptySet()
+
+    private fun persist() {
+        store.saveLastSounds(_sounds.value)
+        // Al mover un volumen no hace falta redibujar el widget, solo al cambiar los sonidos
+        if (_sounds.value.keys != notifiedKeys) {
+            notifiedKeys = _sounds.value.keys
+            notifyShortcuts()
+        }
+    }
 
     // ---------- Reproducción ----------
 
@@ -99,6 +108,7 @@ object SoundController {
         SleepDiary.onSoundsStarted(_sounds.value.keys)
         if (!_isPlaying.value) {
             _isPlaying.value = true
+            notifyShortcuts()
             ContextCompat.startForegroundService(
                 appContext, Intent(appContext, SleepSoundService::class.java),
             )
@@ -109,6 +119,7 @@ object SoundController {
         cancelTimer()
         if (!_isPlaying.value) return
         _isPlaying.value = false
+        notifyShortcuts()
         engine.setMaster(0f)
         stopJob?.cancel()
         stopJob = scope.launch {
@@ -158,6 +169,23 @@ object SoundController {
         val updated = _savedMixes.value.filterNot { it.name == clean } + Mix(clean, _sounds.value)
         _savedMixes.value = updated
         store.saveMixes(updated)
+    }
+
+    /** Une mezclas de un respaldo; una con el mismo nombre se reemplaza. Devuelve cuántas llegaron. */
+    fun importMixes(mixes: List<Mix>): Int {
+        if (mixes.isEmpty()) return 0
+        val names = mixes.map { it.name }.toSet()
+        val updated = _savedMixes.value.filterNot { it.name in names } + mixes
+        _savedMixes.value = updated
+        store.saveMixes(updated)
+        return mixes.size
+    }
+
+    /** Avisa al widget y al botón de Ajustes rápidos que cambió lo que suena. */
+    private fun notifyShortcuts() {
+        if (!::appContext.isInitialized) return
+        PlayerWidget.updateAll(appContext)
+        QuickTile.refresh(appContext)
     }
 
     fun deleteMix(mix: Mix) {

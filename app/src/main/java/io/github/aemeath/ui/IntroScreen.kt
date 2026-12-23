@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aemeath.R
+import io.github.aemeath.data.AppSettings
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -119,6 +120,8 @@ fun IntroScreen(onFinished: () -> Unit) {
                 .graphicsLayer { alpha = 0.22f * bgIn },
         )
 
+        if (AppSettings.showSeasonal()) Snowfall(Modifier.fillMaxSize(), count = 50)
+
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(center.x, center.y - 60.dp.toPx())
             val seconds = t
@@ -159,6 +162,18 @@ fun IntroScreen(onFinished: () -> Unit) {
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(x = dx.dp, y = 40.dp),
+            )
+        }
+        if (AppSettings.showSeasonal()) {
+            Text(
+                "Felices fiestas",
+                fontFamily = FontFamily.Serif,
+                fontSize = 15.sp,
+                letterSpacing = 4.sp,
+                color = PINK.copy(alpha = nameIn),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = 84.dp),
             )
         }
     }

@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,8 +26,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.aemeath.data.ReleaseInfo
 import io.github.aemeath.data.Updater
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
+
+/** Aviso de versión nueva compartido: lo usan la revisión automática y el botón de Ajustes. */
+object UpdateCenter {
+    private val _available = MutableStateFlow<ReleaseInfo?>(null)
+    val available: StateFlow<ReleaseInfo?> = _available.asStateFlow()
+    fun show(release: ReleaseInfo) { _available.value = release }
+    fun dismiss() { _available.value = null }
+}
 
 /**
  * Al abrir la app:
@@ -38,7 +50,7 @@ fun UpdateHost() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var whatsNew by remember { mutableStateOf<ReleaseInfo?>(null) }
-    var available by remember { mutableStateOf<ReleaseInfo?>(null) }
+    val available by UpdateCenter.available.collectAsState()
     var progress by remember { mutableStateOf<Float?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var downloaded by remember { mutableStateOf<File?>(null) }
@@ -54,7 +66,7 @@ fun UpdateHost() {
 
         val latest = Updater.latest()
         if (latest != null && latest.versionCode > current && latest.apkUrl != null) {
-            available = latest
+            UpdateCenter.show(latest)
         }
     }
 
@@ -71,7 +83,7 @@ fun UpdateHost() {
 
     val update = available ?: return
     AlertDialog(
-        onDismissRequest = { if (progress == null) available = null },
+        onDismissRequest = { if (progress == null) UpdateCenter.dismiss() },
         title = { Text("Nueva versión ${update.name}") },
         text = {
             Column {
@@ -123,7 +135,7 @@ fun UpdateHost() {
             ) { Text("Actualizar") }
         },
         dismissButton = {
-            TextButton(enabled = progress == null, onClick = { available = null }) { Text("Más tarde") }
+            TextButton(enabled = progress == null, onClick = { UpdateCenter.dismiss() }) { Text("Más tarde") }
         },
     )
 }

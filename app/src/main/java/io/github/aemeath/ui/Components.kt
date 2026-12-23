@@ -12,6 +12,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import io.github.aemeath.data.AppSettings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,11 +30,16 @@ import androidx.compose.ui.unit.sp
 fun NightCard(
     modifier: Modifier = Modifier,
     highlight: Boolean = false,
+    spacing: androidx.compose.ui.unit.Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(24.dp)
+    val glass by AppSettings.glass.collectAsState()
+    // Con "cristal líquido" las tarjetas son más transparentes y tienen un borde de luz
+    val a = if (glass) 0.62f else 1f
     Column(
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing),
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
@@ -39,13 +47,13 @@ fun NightCard(
                 Brush.verticalGradient(
                     // Semitransparente: deja ver un poco el cielo de fondo
                     if (highlight) {
-                        listOf(colors.primaryContainer.copy(alpha = 0.88f), colors.surfaceContainerHigh.copy(alpha = 0.82f))
+                        listOf(colors.primaryContainer.copy(alpha = 0.88f * a), colors.surfaceContainerHigh.copy(alpha = 0.82f * a))
                     } else {
-                        listOf(colors.surfaceContainerHigh.copy(alpha = 0.82f), colors.surfaceContainer.copy(alpha = 0.72f))
+                        listOf(colors.surfaceContainerHigh.copy(alpha = 0.82f * a), colors.surfaceContainer.copy(alpha = 0.72f * a))
                     },
                 ),
             )
-            .border(1.dp, colors.outline.copy(alpha = 0.35f), shape)
+            .border(1.dp, if (glass) Color.White.copy(alpha = 0.22f) else colors.outline.copy(alpha = 0.35f), shape)
             .padding(18.dp),
         content = content,
     )

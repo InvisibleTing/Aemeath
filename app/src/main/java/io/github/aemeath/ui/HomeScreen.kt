@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,9 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aemeath.audio.SoundCategory
 import io.github.aemeath.audio.SoundType
+import io.github.aemeath.data.AppSettings
 import io.github.aemeath.data.OpenNight
 import io.github.aemeath.data.SleepDiary
 import io.github.aemeath.data.SleepNight
+import io.github.aemeath.data.TechReport
 import io.github.aemeath.playback.SoundController
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -63,7 +66,7 @@ private val SPANISH: Locale = Locale.forLanguageTag("es")
 fun formatClock(time: Long): String = SimpleDateFormat("HH:mm", SPANISH).format(Date(time))
 
 @Composable
-fun HomeScreen(onRest: () -> Unit, onOpenDiary: () -> Unit) {
+fun HomeScreen(onRest: () -> Unit, onOpenDiary: () -> Unit, onOpenSettings: () -> Unit) {
     val sounds by SoundController.sounds.collectAsState()
     val playing by SoundController.isPlaying.collectAsState()
     val timerEndsAt by SoundController.timerEndsAt.collectAsState()
@@ -72,6 +75,10 @@ fun HomeScreen(onRest: () -> Unit, onOpenDiary: () -> Unit) {
     val remaining = rememberRemaining(timerEndsAt)
     var showTimer by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val tipDismissed by AppSettings.batteryTipDismissed.collectAsState()
+    val checkTick = rememberNow(5_000L) // vuelve a revisar al regresar de los ajustes del sistema
+    val batteryOk = remember(checkTick) { TechReport.isIgnoringBatteryOptimizations(context) }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(96.dp),
@@ -81,7 +88,7 @@ fun HomeScreen(onRest: () -> Unit, onOpenDiary: () -> Unit) {
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-            Hero(lastNight = nights.lastOrNull(), onOpenDiary = onOpenDiary)
+            Hero(lastNight = nights.lastOrNull(), onOpenDiary = onOpenDiary, onOpenSettings = onOpenSettings)
         }
         item(key = "now", span = { GridItemSpan(maxLineSpan) }) {
             NowPlayingCard(
@@ -92,6 +99,22 @@ fun HomeScreen(onRest: () -> Unit, onOpenDiary: () -> Unit) {
                 onSave = { showSave = true },
                 onRest = onRest,
             )
+        }
+        if (!batteryOk && !tipDismissed) {
+            item(key = "battery", span = { GridItemSpan(maxLineSpan) }) {
+                NightCard(highlight = true, spacing = 8.dp) {
+                    Text("🔋 Que el sonido no se corte de noche", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Tu teléfono podría cerrar Aemeath para ahorrar batería mientras duermes.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Pill("Permitir", selected = true, onClick = { requestBatteryExemption(context) }, modifier = Modifier.weight(1f))
+                        Pill("Ahora no", selected = false, onClick = { AppSettings.dismissBatteryTip() }, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
         }
         item(key = "night", span = { GridItemSpan(maxLineSpan) }) {
             NightTrackerCard(open = openNight, active = sounds.keys)
@@ -113,7 +136,7 @@ fun HomeScreen(onRest: () -> Unit, onOpenDiary: () -> Unit) {
 }
 
 @Composable
-private fun Hero(lastNight: SleepNight?, onOpenDiary: () -> Unit) {
+private fun Hero(lastNight: SleepNight?, onOpenDiary: () -> Unit, onOpenSettings: () -> Unit) {
     val now = rememberNow(60_000L)
     val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
     val greeting = when (hour) {
@@ -136,14 +159,20 @@ private fun Hero(lastNight: SleepNight?, onOpenDiary: () -> Unit) {
         ) {
             Text(greeting, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
             Text(date, fontSize = 15.sp, color = Color(0xFFE6D8F7))
+            if (AppSettings.showSeasonal()) {
+                Text("¡Felices fiestas! ✨", fontSize = 14.sp, color = Color(0xFFFFD6EC))
+            }
+        }
+        IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.TopEnd)) {
+            Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Color.White)
         }
         if (lastNight != null) {
             val color = scoreColor(lastNight.score)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(12.dp)
+                    .align(Alignment.TopStart)
+                    .padding(top = 8.dp, start = 4.dp)
                     .clip(RoundedCornerShape(50))
                     .background(Color(0xAA12082A))
                     .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(50))
