@@ -55,11 +55,15 @@ fun Snowfall(modifier: Modifier = Modifier, count: Int = 36) {
             )
         }
     }
+    // De día la nieve blanca no se vería sobre el cielo claro: va en rosa
+    val day = LocalIsDay.current
+    val flakeColor = if (day) Color(0xFFD982B5) else Color.White
+    val starColor = if (day) Color(0xFFB98AE6) else Color(0xFFFFE9F4)
     Canvas(modifier) {
         flakes.forEach { f ->
             val y = (((f.y0 + t * f.speed) % 1.1f) - 0.05f) * size.height
             val x = (f.x + 0.025f * sin(t * f.sway + f.phase)) * size.width
-            val color = Color.White.copy(alpha = f.alpha)
+            val color = flakeColor.copy(alpha = f.alpha)
             if (f.star) {
                 val r = f.radius * density * 2.4f
                 val w = r * 0.18f
@@ -71,7 +75,7 @@ fun Snowfall(modifier: Modifier = Modifier, count: Int = 36) {
                     quadraticBezierTo(x - w, y - w, x, y - r)
                     close()
                 }
-                drawPath(star, Color(0xFFFFE9F4).copy(alpha = f.alpha))
+                drawPath(star, starColor.copy(alpha = f.alpha))
             } else {
                 drawCircle(color, radius = f.radius * density, center = Offset(x, y))
             }

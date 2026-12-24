@@ -22,12 +22,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Settings
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -42,12 +41,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.aemeath.R
 import io.github.aemeath.audio.SoundCategory
 import io.github.aemeath.audio.SoundType
 import io.github.aemeath.data.AppSettings
@@ -55,6 +57,7 @@ import io.github.aemeath.data.OpenNight
 import io.github.aemeath.data.SleepDiary
 import io.github.aemeath.data.SleepNight
 import io.github.aemeath.data.TechReport
+import io.github.aemeath.data.ThemeMode
 import io.github.aemeath.playback.SoundController
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -103,7 +106,11 @@ fun HomeScreen(onRest: () -> Unit, onOpenDiary: () -> Unit, onOpenSettings: () -
         if (!batteryOk && !tipDismissed) {
             item(key = "battery", span = { GridItemSpan(maxLineSpan) }) {
                 NightCard(highlight = true, spacing = 8.dp) {
-                    Text("🔋 Que el sonido no se corte de noche", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_battery), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Que el sonido no se corte de noche", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    }
                     Text(
                         "Tu teléfono podría cerrar Aemeath para ahorrar batería mientras duermes.",
                         style = MaterialTheme.typography.bodySmall,
@@ -123,7 +130,11 @@ fun HomeScreen(onRest: () -> Unit, onOpenDiary: () -> Unit, onOpenSettings: () -
             val inCategory = SoundType.entries.filter { it.category == category }
             val activeCount = inCategory.count { sounds.containsKey(it) }
             item(key = "header_${category.name}", span = { GridItemSpan(maxLineSpan) }) {
-                SectionHeader(category.label, trailing = if (activeCount > 0) "$activeCount activo(s)" else null)
+                SectionHeader(
+                    category.label,
+                    trailing = if (activeCount > 0) "$activeCount activo(s)" else null,
+                    icon = category.icon,
+                )
             }
             items(inCategory, key = { it.name }) { type ->
                 SoundTile(type = type, active = sounds.containsKey(type))
@@ -147,24 +158,40 @@ private fun Hero(lastNight: SleepNight?, onOpenDiary: () -> Unit, onOpenSettings
     val date = SimpleDateFormat("EEEE d 'de' MMMM", SPANISH).format(Date(now))
         .replaceFirstChar { it.uppercase() }
 
+    val colors = MaterialTheme.colorScheme
+    val day = LocalIsDay.current
+    val shadow = skyTextShadow()
     Box(
         Modifier
             .fillMaxWidth()
-            .height(132.dp),
+            .height(140.dp),
     ) {
         Column(
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 4.dp, bottom = 8.dp),
         ) {
-            Text(greeting, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-            Text(date, fontSize = 15.sp, color = Color(0xFFE6D8F7))
+            Text(
+                greeting,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onBackground,
+                style = LocalTextStyle.current.copy(shadow = shadow),
+            )
+            Text(date, fontSize = 15.sp, color = colors.onSurfaceVariant, style = LocalTextStyle.current.copy(shadow = shadow))
             if (AppSettings.showSeasonal()) {
-                Text("¡Felices fiestas! ✨", fontSize = 14.sp, color = Color(0xFFFFD6EC))
+                Text("¡Felices fiestas!", fontSize = 14.sp, color = colors.primary, style = LocalTextStyle.current.copy(shadow = shadow))
             }
         }
-        IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.TopEnd)) {
-            Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Color.White)
+        Row(modifier = Modifier.align(Alignment.TopEnd)) {
+            // Cambio rápido entre día y noche
+            RoundIconButton(
+                icon = if (day) R.drawable.ic_moon else R.drawable.ic_sun,
+                description = if (day) "Modo noche" else "Modo día",
+                onClick = { AppSettings.setThemeMode(if (day) ThemeMode.NIGHT else ThemeMode.DAY) },
+            )
+            Spacer(Modifier.width(8.dp))
+            RoundIconButton(icon = R.drawable.ic_settings, description = "Ajustes", onClick = onOpenSettings)
         }
         if (lastNight != null) {
             val color = scoreColor(lastNight.score)
@@ -172,17 +199,37 @@ private fun Hero(lastNight: SleepNight?, onOpenDiary: () -> Unit, onOpenSettings
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(top = 8.dp, start = 4.dp)
+                    .padding(top = 4.dp, start = 2.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0xAA12082A))
-                    .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(50))
+                    .background(if (day) Color.White.copy(alpha = 0.7f) else Color(0xAA12082A))
+                    .border(1.dp, color.copy(alpha = 0.8f), RoundedCornerShape(50))
                     .clickable(onClick = onOpenDiary)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
-                Text("Última noche ", fontSize = 12.sp, color = Color(0xFFD6DCF5))
-                Text("${lastNight.score}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color)
+                Icon(painterResource(R.drawable.ic_night), contentDescription = null, tint = colors.primary, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Última noche ", fontSize = 12.sp, color = colors.onSurfaceVariant)
+                Text("${lastNight.score}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (day) colors.primary else color)
             }
         }
+    }
+}
+
+/** Botón redondo de vidrio con un icono. */
+@Composable
+fun RoundIconButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val day = LocalIsDay.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(if (day) Color.White.copy(alpha = 0.7f) else Color(0x8812082A))
+            .border(1.dp, colors.outline.copy(alpha = 0.45f), CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        Icon(painterResource(icon), contentDescription = description, tint = colors.primary, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -224,13 +271,17 @@ private fun NowPlayingCard(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(if (hasSounds) colors.primary else colors.surfaceContainerHighest)
+                    .background(
+                        if (hasSounds) Brush.linearGradient(listOf(colors.primary, colors.secondary))
+                        else Brush.linearGradient(listOf(colors.surfaceContainerHighest, colors.surfaceContainerHighest)),
+                    )
                     .clickable(enabled = hasSounds) { SoundController.togglePlay() },
             ) {
-                Text(
-                    if (playing) "❚❚" else "▶",
-                    fontSize = 24.sp,
-                    color = if (hasSounds) colors.onPrimary else colors.onSurfaceVariant,
+                Icon(
+                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                    contentDescription = if (playing) "Pausar" else "Reproducir",
+                    tint = if (hasSounds) colors.onPrimary else colors.onSurfaceVariant,
+                    modifier = Modifier.size(34.dp),
                 )
             }
         }
@@ -241,13 +292,14 @@ private fun NowPlayingCard(
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Pill(
-                    if (remaining != null) "⏱ ${formatRemaining(remaining)}" else "⏱ Apagar",
+                    if (remaining != null) formatRemaining(remaining) else "Apagar",
                     selected = remaining != null,
                     onClick = onTimer,
                     modifier = Modifier.weight(1f),
+                    icon = R.drawable.ic_timer,
                 )
-                Pill("💾 Guardar", selected = false, onClick = onSave, modifier = Modifier.weight(1f))
-                Pill("🌙 Reposo", selected = false, onClick = onRest, modifier = Modifier.weight(1f))
+                Pill("Guardar", selected = false, onClick = onSave, modifier = Modifier.weight(1f), icon = R.drawable.ic_save)
+                Pill("Reposo", selected = false, onClick = onRest, modifier = Modifier.weight(1f), icon = R.drawable.ic_night)
             }
         }
     }
@@ -256,7 +308,8 @@ private fun NowPlayingCard(
 @Composable
 private fun MixerRow(type: SoundType, volume: Float) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(type.emoji, fontSize = 20.sp, modifier = Modifier.width(34.dp))
+        IconBadge(type.icon, contentDescription = null, size = 34.dp)
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(type.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Slider(
@@ -267,7 +320,7 @@ private fun MixerRow(type: SoundType, volume: Float) {
             )
         }
         IconButton(onClick = { SoundController.toggle(type) }) {
-            Icon(Icons.Filled.Close, contentDescription = "Quitar ${type.label}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(painterResource(R.drawable.ic_close), contentDescription = "Quitar ${type.label}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -278,7 +331,12 @@ private fun NightTrackerCard(open: OpenNight?, active: Set<SoundType>) {
     val colors = MaterialTheme.colorScheme
     NightCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (open != null) "😴" else "📔", fontSize = 28.sp)
+            IconBadge(
+                if (open != null) R.drawable.ic_sleeping else R.drawable.ic_nav_diary,
+                contentDescription = null,
+                size = 44.dp,
+                active = open != null,
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 if (open != null) {
@@ -312,26 +370,15 @@ private fun NightTrackerCard(open: OpenNight?, active: Set<SoundType>) {
 @Composable
 private fun SoundTile(type: SoundType, active: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(if (active) colors.primaryContainer.copy(alpha = 0.9f) else colors.surfaceContainer.copy(alpha = 0.72f))
-            .border(1.dp, if (active) colors.primary.copy(alpha = 0.7f) else colors.outline.copy(alpha = 0.25f), shape)
+            .glassPanel(corner = 22.dp, highlight = active, lensStrength = 0.7f)
             .clickable { SoundController.toggle(type) }
             .padding(vertical = 12.dp, horizontal = 6.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(if (active) colors.primary.copy(alpha = 0.25f) else colors.surfaceContainerHighest),
-        ) {
-            Text(type.emoji, fontSize = 24.sp)
-        }
+        IconBadge(type.icon, contentDescription = null, size = 48.dp, active = active)
         Spacer(Modifier.height(6.dp))
         Text(
             type.label,
@@ -340,6 +387,7 @@ private fun SoundTile(type: SoundType, active: Boolean) {
             textAlign = TextAlign.Center,
             maxLines = 2,
             minLines = 2,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             color = if (active) colors.onPrimaryContainer else colors.onSurface,
         )
     }

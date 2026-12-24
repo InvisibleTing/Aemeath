@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import io.github.aemeath.R
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,7 +76,11 @@ fun DiaryScreen() {
         modifier = Modifier.fillMaxSize(),
     ) {
         item {
-            Text("Diario de sueño", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Diario de sueño",
+                style = MaterialTheme.typography.headlineSmall.copy(shadow = skyTextShadow()),
+                fontWeight = FontWeight.SemiBold,
+            )
             Text(
                 "Tus noches, guardadas solo en este teléfono.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -85,8 +92,10 @@ fun DiaryScreen() {
             item {
                 NightCard(highlight = true) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(R.drawable.ic_sleeping, contentDescription = null, size = 40.dp, active = true)
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("😴 Registrando tu noche", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text("Registrando tu noche", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             val start = open?.start ?: now
                             Text(
                                 "Desde las ${formatClock(start)} · ${formatDuration(((now - start) / 60_000L).toInt())}",
@@ -178,7 +187,7 @@ private fun SummaryRow(inWindow: List<SleepNight>, all: List<SleepNight>) {
             Modifier.weight(1f),
             valueColor = avgScore?.let { scoreColor(it) },
         )
-        StatTile("Racha 70+", "$streak 🔥", Modifier.weight(1f))
+        StatTile("Racha 70+", if (streak == 1) "1 noche" else "$streak noches", Modifier.weight(1f))
     }
 }
 
@@ -328,17 +337,17 @@ private fun buildBars(nights: List<SleepNight>, period: Period, now: Long): List
 @Composable
 private fun InsightsCard(inWindow: List<SleepNight>) {
     if (inWindow.isEmpty()) return
-    val lines = ArrayList<String>()
+    val lines = ArrayList<Pair<Int, String>>()
 
     val avgBed = inWindow.map { SleepDiary.bedMinutes(it.bedtime) }.average().toInt()
     val bedClock = (avgBed + 12 * 60) % (24 * 60)
-    lines += "🛏️ Sueles acostarte cerca de las %02d:%02d.".format(bedClock / 60, bedClock % 60)
+    lines += R.drawable.ic_sleeping to "Sueles acostarte cerca de las %02d:%02d.".format(bedClock / 60, bedClock % 60)
 
     val avgLatency = inWindow.map { it.latencyMin }.average()
-    if (avgLatency >= 40) lines += "⏳ Tardas en dormirte. La respiración 4-7-8 antes de acostarte puede ayudar."
+    if (avgLatency >= 40) lines += R.drawable.ic_hourglass to "Tardas en dormirte. La respiración 4-7-8 antes de acostarte puede ayudar."
 
     val short = inWindow.count { it.asleepMinutes < 6 * 60 }
-    if (short > 0) lines += "⚠️ $short ${if (short == 1) "noche" else "noches"} con menos de 6 horas de sueño."
+    if (short > 0) lines += R.drawable.ic_warning to "$short ${if (short == 1) "noche" else "noches"} con menos de 6 horas de sueño."
 
     // Con qué mezcla duermes mejor (al menos 2 noches con la misma combinación)
     val best = inWindow.filter { it.sounds.isNotEmpty() }
@@ -347,16 +356,20 @@ private fun InsightsCard(inWindow: List<SleepNight>) {
         .maxByOrNull { group -> group.value.map { it.score }.average() }
     if (best != null) {
         val names = best.key.mapNotNull { key -> SoundType.entries.firstOrNull { it.name == key } }
-            .joinToString(" + ") { "${it.emoji} ${it.label}" }
+            .joinToString(" + ") { it.label }
         val avg = best.value.map { it.score }.average().toInt()
-        lines += "🎧 Duermes mejor con $names (promedio $avg)."
+        lines += R.drawable.ic_headphones to "Duermes mejor con $names (promedio $avg)."
     }
 
     NightCard {
         Text("Lo que dicen tus noches", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
-        lines.forEach { line ->
-            Text(line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp))
+        lines.forEach { (icon, line) ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(line, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
@@ -383,12 +396,19 @@ private fun NightRow(night: SleepNight, onDelete: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
-                Text(
-                    "★".repeat(night.rating) + "☆".repeat(5 - night.rating) + "  " +
-                        night.sounds.mapNotNull { key -> SoundType.entries.firstOrNull { it.name == key }?.emoji }.joinToString(" "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFF2C94C),
-                )
+                Spacer(Modifier.height(3.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    repeat(5) { i ->
+                        Icon(
+                            painterResource(if (i < night.rating) R.drawable.ic_star else R.drawable.ic_star_border),
+                            contentDescription = null,
+                            tint = Color(0xFFF2B84C),
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    SoundIconRow(night.sounds.mapNotNull { key -> SoundType.entries.firstOrNull { it.name == key } }, size = 14.dp)
+                }
             }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Filled.Delete, contentDescription = "Borrar", tint = colors.onSurfaceVariant)

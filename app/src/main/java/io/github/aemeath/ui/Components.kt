@@ -1,65 +1,55 @@
 package io.github.aemeath.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import io.github.aemeath.data.AppSettings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Tarjeta redondeada con un leve degradado y borde fino: la base visual de la app. */
+/** Tarjeta de vidrio: la base visual de la app (cristal líquido si está activo). */
 @Composable
 fun NightCard(
     modifier: Modifier = Modifier,
     highlight: Boolean = false,
-    spacing: androidx.compose.ui.unit.Dp = 0.dp,
+    spacing: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(24.dp)
-    val glass by AppSettings.glass.collectAsState()
-    // Con "cristal líquido" las tarjetas son más transparentes y tienen un borde de luz
-    val a = if (glass) 0.62f else 1f
     Column(
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing),
+        verticalArrangement = Arrangement.spacedBy(spacing),
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    // Semitransparente: deja ver un poco el cielo de fondo
-                    if (highlight) {
-                        listOf(colors.primaryContainer.copy(alpha = 0.88f * a), colors.surfaceContainerHigh.copy(alpha = 0.82f * a))
-                    } else {
-                        listOf(colors.surfaceContainerHigh.copy(alpha = 0.82f * a), colors.surfaceContainer.copy(alpha = 0.72f * a))
-                    },
-                ),
-            )
-            .border(1.dp, if (glass) Color.White.copy(alpha = 0.22f) else colors.outline.copy(alpha = 0.35f), shape)
+            .glassPanel(corner = 24.dp, highlight = highlight)
             .padding(18.dp),
         content = content,
     )
 }
 
-/** Botón tipo píldora que puede estar seleccionado (filtros, opciones). */
+/** Botón tipo píldora que puede estar seleccionado (filtros, opciones), con icono opcional. */
 @Composable
 fun Pill(
     text: String,
@@ -67,47 +57,89 @@ fun Pill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val day = LocalIsDay.current
     val shape = RoundedCornerShape(50)
-    Text(
-        text,
-        fontSize = 13.sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        color = when {
-            !enabled -> colors.onSurfaceVariant.copy(alpha = 0.4f)
-            selected -> colors.onPrimary
-            else -> colors.onSurface
-        },
-        textAlign = TextAlign.Center,
-        maxLines = 1,
+    val content = when {
+        !enabled -> colors.onSurfaceVariant.copy(alpha = 0.45f)
+        selected -> colors.onPrimary
+        else -> colors.onSurface
+    }
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .clip(shape)
-            .background(if (selected) colors.primary else Color.Transparent)
-            .border(1.dp, if (selected) colors.primary else colors.outline.copy(alpha = 0.6f), shape)
+            .background(
+                when {
+                    selected && enabled -> colors.primary
+                    selected -> colors.primary.copy(alpha = 0.45f)
+                    day -> Color.White.copy(alpha = 0.55f)
+                    else -> colors.surfaceContainerHighest.copy(alpha = 0.35f)
+                },
+            )
+            .border(1.dp, if (selected) colors.primary else colors.outline.copy(alpha = 0.55f), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
-    )
+    ) {
+        if (icon != null) {
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                tint = if (selected) content else colors.primary,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = content,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
+    }
 }
+
+/** Sombra suave para el texto que va directo sobre el cielo de fondo. */
+@Composable
+fun skyTextShadow(): Shadow? =
+    if (LocalIsDay.current) null else Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 2f), 10f)
 
 /** Título de sección con texto secundario opcional a la derecha. */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: String? = null) {
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailing: String? = null,
+    @DrawableRes icon: Int? = null,
+) {
     Row(
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 18.dp, bottom = 6.dp),
     ) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
         Text(
             title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(shadow = skyTextShadow()),
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
         )
         if (trailing != null) {
-            Text(trailing, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                trailing,
+                style = MaterialTheme.typography.bodySmall.copy(shadow = skyTextShadow()),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

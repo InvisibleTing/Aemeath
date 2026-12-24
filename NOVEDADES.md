@@ -1,10 +1,7 @@
 ## ✨ Novedades
 
-- **Ajustes ⚙️** (botón arriba a la derecha en el inicio): todas las opciones de la app en un solo lugar.
-- **Buscar actualizaciones** cuando quieras, además del aviso automático.
-- **Informe técnico** para copiar y pegar si algo falla, con el registro del último cierre inesperado.
-- **Que el sonido no se corte de noche:** aviso y botón para que Android no cierre la app por ahorro de batería.
-- **Cristal líquido:** el cielo se desenfoca detrás de las tarjetas (Android 12 o superior).
-- **Decoración navideña 🎄:** nieve y estrellitas del 1 de diciembre al 6 de enero (se puede apagar).
-- **Respaldo:** guarda tu diario, tus mezclas y tus ajustes en un archivo y restáuralos en otro teléfono.
-- **Botón en Ajustes rápidos y widget:** pausa o empieza tu mezcla sin abrir la app.
+- **Iconos nuevos:** los emojis se cambiaron por iconos redondeados en rosa y lavanda, a juego con la app: sonidos, categorías, barra de abajo, botones y diario.
+- **Letras que se leen bien:** los títulos de las tarjetas (Ajustes, Diario de sueño y otros) salían casi negros. Ahora son claros de noche y oscuros de día, con una sombra suave sobre el cielo.
+- **Modo día y noche ☀️🌙:** un cielo pastel de día y el de siempre de noche. Cámbialo con el botón de arriba en el inicio, o en Ajustes → Apariencia (Automático, Día o Noche). En automático es de día de 7:00 a 19:00.
+- **Cristal líquido de verdad:** el mismo vidrio de Shorekeeper. Las tarjetas, los sonidos y la barra de abajo difuminan y deforman el cielo, con el borde iluminado. Viene encendido (Android 13 o superior) y se puede apagar en Ajustes. Si falla en tu teléfono, se apaga solo y te avisa.
+- **Barra de abajo flotante** de vidrio, con iconos nuevos.

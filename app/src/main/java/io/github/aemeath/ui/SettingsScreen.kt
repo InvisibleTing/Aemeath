@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +60,7 @@ import io.github.aemeath.R
 import io.github.aemeath.data.AppSettings
 import io.github.aemeath.data.Backup
 import io.github.aemeath.data.TechReport
+import io.github.aemeath.data.ThemeMode
 import io.github.aemeath.data.Updater
 import io.github.aemeath.playback.PlayerWidget
 import io.github.aemeath.playback.QuickTile
@@ -94,6 +97,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val glass by AppSettings.glass.collectAsState()
+    val themeMode by AppSettings.themeMode.collectAsState()
     val seasonal by AppSettings.seasonal.collectAsState()
     val now = rememberNow(3_000L) // vuelve a revisar la batería al regresar de los ajustes del sistema
     val batteryOk = remember(now) { TechReport.isIgnoringBatteryOptimizations(context) }
@@ -137,22 +141,49 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                MaterialIcon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                MaterialIcon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = MaterialTheme.colorScheme.onBackground)
             }
-            Text("Ajustes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Ajustes",
+                style = MaterialTheme.typography.headlineSmall.copy(shadow = skyTextShadow()),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
 
         // ---------- Apariencia ----------
-        SectionHeader("Apariencia")
+        SectionHeader("Apariencia", icon = R.drawable.ic_auto_mode)
         NightCard(spacing = 8.dp) {
+            Text("Modo de la app", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "En automático se ve de día de 7:00 a 19:00 y de noche el resto del tiempo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                ThemeMode.entries.forEach { mode ->
+                    Pill(
+                        mode.label,
+                        selected = themeMode == mode,
+                        onClick = { AppSettings.setThemeMode(mode) },
+                        modifier = Modifier.weight(1f),
+                        icon = when (mode) {
+                            ThemeMode.AUTO -> R.drawable.ic_auto_mode
+                            ThemeMode.DAY -> R.drawable.ic_sun
+                            ThemeMode.NIGHT -> R.drawable.ic_moon
+                        },
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             SwitchRow(
                 title = "Cristal líquido",
-                description = if (Build.VERSION.SDK_INT >= 31) {
-                    "Desenfoca el cielo de fondo detrás de las tarjetas."
+                description = if (glassSupported) {
+                    "Paneles de vidrio que difuminan y deforman el cielo, con el borde iluminado."
                 } else {
-                    "Necesita Android 12 o superior. En tu teléfono las tarjetas se verán translúcidas sin desenfoque."
+                    "Necesita Android 13 o superior. En tu teléfono las tarjetas se ven translúcidas."
                 },
-                checked = glass,
+                checked = glass && glassSupported,
+                enabled = glassSupported,
                 onChange = { AppSettings.setGlass(it) },
             )
             Spacer(Modifier.height(6.dp))
@@ -166,13 +197,22 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         // ---------- Batería ----------
-        SectionHeader("Sonido toda la noche")
+        SectionHeader("Sonido toda la noche", icon = R.drawable.ic_battery)
         NightCard(highlight = !batteryOk, spacing = 8.dp) {
-            Text(
-                if (batteryOk) "✓ Aemeath puede sonar toda la noche" else "⚠ Tu teléfono podría cortar el sonido",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MaterialIcon(
+                    painterResource(if (batteryOk) R.drawable.ic_check else R.drawable.ic_warning),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (batteryOk) "Aemeath puede sonar toda la noche" else "Tu teléfono podría cortar el sonido",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
             Text(
                 if (batteryOk) {
                     "Android no cerrará la app para ahorrar batería."
@@ -197,7 +237,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         // ---------- Acceso rápido ----------
-        SectionHeader("Acceso rápido")
+        SectionHeader("Acceso rápido", icon = R.drawable.ic_play)
         NightCard(spacing = 8.dp) {
             Text("Botón en Ajustes rápidos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(
@@ -224,7 +264,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         // ---------- Datos ----------
-        SectionHeader("Tus datos")
+        SectionHeader("Tus datos", icon = R.drawable.ic_save)
         NightCard(spacing = 8.dp) {
             Text(
                 "Guarda tu diario de sueño, tus mezclas y tus ajustes en un archivo. Así no los pierdes si cambias de teléfono.",
@@ -238,7 +278,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         // ---------- Acerca de ----------
-        SectionHeader("Acerca de")
+        SectionHeader("Acerca de", icon = R.drawable.ic_headphones)
         NightCard(spacing = 8.dp) {
             Text("Aemeath ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(
@@ -313,14 +353,20 @@ private fun addQuickTile(context: Context) {
 }
 
 @Composable
-private fun SwitchRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
 

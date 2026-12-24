@@ -46,7 +46,7 @@ object Backup {
             .put("created", System.currentTimeMillis())
             .put("nights", nights)
             .put("mixes", mixes)
-            .put("settings", JSONObject().put("glass", AppSettings.glass.value).put("seasonal", AppSettings.seasonal.value))
+            .put("settings", JSONObject().put("glass", AppSettings.glass.value).put("seasonal", AppSettings.seasonal.value).put("theme", AppSettings.themeMode.value.name))
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("No se pudo abrir el archivo")
         out.bufferedWriter().use { it.write(root.toString(2)) }
     }
@@ -96,6 +96,7 @@ object Backup {
 
         root.optJSONObject("settings")?.let { s ->
             if (s.has("glass")) AppSettings.setGlass(s.getBoolean("glass"))
+            if (s.has("theme")) ThemeMode.entries.firstOrNull { it.name == s.getString("theme") }?.let { AppSettings.setThemeMode(it) }
             if (s.has("seasonal")) AppSettings.setSeasonal(s.getBoolean("seasonal"))
         }
         val addedNights = SleepDiary.importNights(nights)

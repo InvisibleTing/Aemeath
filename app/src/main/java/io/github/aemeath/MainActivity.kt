@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +23,7 @@ import io.github.aemeath.ui.IntroScreen
 import io.github.aemeath.ui.UpdateHost
 import io.github.aemeath.ui.AemeathRoot
 import io.github.aemeath.ui.AemeathTheme
+import io.github.aemeath.ui.rememberIsDay
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -46,13 +48,28 @@ class MainActivity : ComponentActivity() {
         val fromShortcut = intent?.action == ACTION_PLAY
         if (fromShortcut && savedInstanceState == null) SoundController.play()
         setContent {
-            AemeathTheme {
-                // Desde el widget o los Ajustes rápidos no se muestra la animación de entrada
-                var showIntro by rememberSaveable { mutableStateOf(!fromShortcut) }
+            val day = rememberIsDay()
+            // Desde el widget o los Ajustes rápidos no se muestra la animación de entrada
+            var showIntro by rememberSaveable { mutableStateOf(!fromShortcut) }
+            // Iconos de la barra de estado oscuros de día y claros de noche
+            val lightBars = day && !showIntro
+            LaunchedEffect(lightBars) {
+                val style = if (lightBars) {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            AemeathTheme(day = day) {
                 // La app se dibuja debajo; la intro se recoge encima y la revela
                 Box(Modifier.fillMaxSize()) {
                     AemeathRoot()
-                    if (showIntro) IntroScreen(onFinished = { showIntro = false }) else UpdateHost()
+                    if (showIntro) {
+                        AemeathTheme(day = false) { IntroScreen(onFinished = { showIntro = false }) }
+                    } else {
+                        UpdateHost()
+                    }
                 }
             }
         }

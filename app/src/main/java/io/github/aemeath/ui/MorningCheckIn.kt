@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import io.github.aemeath.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -106,7 +110,8 @@ private fun CheckInDialog(
 
     AlertDialog(
         onDismissRequest = onLater,
-        title = { Text("¡Buenos días! ☀️") },
+        icon = { IconBadge(R.drawable.ic_morning, contentDescription = null, size = 48.dp, active = true) },
+        title = { Text("¡Buenos días!") },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -147,13 +152,14 @@ private fun CheckInDialog(
                 Question("¿Cómo dormiste?") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         (1..5).forEach { i ->
-                            Text(
-                                if (i <= rating) "★" else "☆",
-                                fontSize = 34.sp,
-                                color = if (i <= rating) GOLD else colors.onSurfaceVariant,
+                            Icon(
+                                painterResource(if (i <= rating) R.drawable.ic_star else R.drawable.ic_star_border),
+                                contentDescription = "$i estrellas",
+                                tint = if (i <= rating) GOLD else colors.onSurfaceVariant,
                                 modifier = Modifier
                                     .clickable { rating = i }
-                                    .padding(horizontal = 2.dp),
+                                    .padding(horizontal = 2.dp)
+                                    .size(34.dp),
                             )
                         }
                         Spacer(Modifier.padding(4.dp))

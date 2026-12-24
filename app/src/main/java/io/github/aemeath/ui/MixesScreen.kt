@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,7 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.aemeath.R
 import androidx.compose.ui.unit.sp
 import io.github.aemeath.data.Mix
 import io.github.aemeath.data.PRESET_MIXES
@@ -46,7 +51,7 @@ fun MixesScreen(onMixApplied: () -> Unit) {
         if (saved.isEmpty()) {
             item {
                 Text(
-                    "Aún no tienes mezclas. Combina sonidos en la pestaña Sonidos y pulsa “Guardar”.",
+                    "Aún no tienes mezclas. Combina sonidos en Inicio y pulsa «Guardar».",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp),
@@ -89,8 +94,9 @@ fun MixesScreen(onMixApplied: () -> Unit) {
 private fun SectionTitle(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleLarge.copy(shadow = skyTextShadow()),
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
     )
 }
@@ -98,21 +104,26 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun MixRow(mix: Mix, onPlay: () -> Unit, onDelete: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
+    val types = mix.sounds.keys.toList()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(colors.surfaceContainerHigh.copy(alpha = 0.82f))
+            .glassPanel(corner = 22.dp, lensStrength = 0.8f)
             .clickable(onClick = onPlay)
-            .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+            .padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
     ) {
+        IconBadge(types.firstOrNull()?.icon ?: R.drawable.ic_headphones, contentDescription = null, size = 44.dp)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(mix.name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(mix.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+            Spacer(Modifier.height(2.dp))
+            SoundIconRow(types, size = 15.dp)
             Text(
-                mix.sounds.keys.joinToString(" · ") { "${it.emoji} ${it.label}" },
+                types.joinToString(" · ") { it.label },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
+                maxLines = 2,
             )
         }
         if (onDelete != null) {
@@ -121,6 +132,6 @@ private fun MixRow(mix: Mix, onPlay: () -> Unit, onDelete: (() -> Unit)?) {
             }
         }
         Spacer(Modifier.width(4.dp))
-        Text("▶", fontSize = 22.sp, color = colors.primary)
+        Icon(painterResource(R.drawable.ic_play), contentDescription = "Reproducir", tint = colors.primary, modifier = Modifier.size(28.dp))
     }
 }

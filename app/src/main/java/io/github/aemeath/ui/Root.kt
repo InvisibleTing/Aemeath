@@ -1,18 +1,28 @@
 package io.github.aemeath.ui
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -20,82 +30,66 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.collectAsState
-import io.github.aemeath.data.AppSettings
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import io.github.aemeath.R
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.aemeath.R
+import io.github.aemeath.data.AppSettings
+import io.github.aemeath.glass.backdrop.backdrops.layerBackdrop
 import kotlinx.coroutines.delay
 import java.util.Locale
 
+private data class Tab(val label: String, @DrawableRes val icon: Int)
+
 private val TABS = listOf(
-    "Inicio" to "🌙",
-    "Mezclas" to "🎚️",
-    "Diario" to "📔",
-    "Respirar" to "🌬️",
+    Tab("Inicio", R.drawable.ic_nav_home),
+    Tab("Mezclas", R.drawable.ic_nav_mixes),
+    Tab("Diario", R.drawable.ic_nav_diary),
+    Tab("Respirar", R.drawable.ic_nav_breath),
 )
 
 @Composable
-fun AemeathRoot() {
+fun AemeathRoot() = GlassScope {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var resting by rememberSaveable { mutableStateOf(false) }
-
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    val glass by AppSettings.glass.collectAsState()
     val seasonalOn by AppSettings.seasonal.collectAsState()
     val snow = seasonalOn && AppSettings.isHolidaySeason()
 
     if (resting) {
         RestScreen(onExit = { resting = false })
-        return
-    }
-    if (showSettings) {
-        Box(Modifier.fillMaxSize()) {
-            AppBackground(blurred = glass)
-            if (snow) Snowfall(Modifier.fillMaxSize())
-            SettingsScreen(onBack = { showSettings = false })
-        }
-        MorningCheckInHost()
-        return
+        return@GlassScope
     }
 
     Box(Modifier.fillMaxSize()) {
-        AppBackground(blurred = glass)
+        AppBackground()
         if (snow) Snowfall(Modifier.fillMaxSize())
-        Scaffold(
-            containerColor = Color.Transparent,
-            bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)) {
-                    TABS.forEachIndexed { index, (label, emoji) ->
-                        NavigationBarItem(
-                            selected = tab == index,
-                            onClick = { tab = index },
-                            icon = { Text(emoji, fontSize = 20.sp) },
-                            label = { Text(label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            ),
-                        )
+        if (showSettings) {
+            SettingsScreen(onBack = { showSettings = false })
+        } else {
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                bottomBar = { GlassNavBar(selected = tab, onSelect = { tab = it }) },
+            ) { padding ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    when (tab) {
+                        0 -> HomeScreen(onRest = { resting = true }, onOpenDiary = { tab = 2 }, onOpenSettings = { showSettings = true })
+                        1 -> MixesScreen(onMixApplied = { tab = 0 })
+                        2 -> DiaryScreen()
+                        else -> BreathingScreen()
                     }
-                }
-            },
-        ) { padding ->
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-            ) {
-                when (tab) {
-                    0 -> HomeScreen(onRest = { resting = true }, onOpenDiary = { tab = 2 }, onOpenSettings = { showSettings = true })
-                    1 -> MixesScreen(onMixApplied = { tab = 0 })
-                    2 -> DiaryScreen()
-                    else -> BreathingScreen()
                 }
             }
         }
@@ -103,25 +97,84 @@ fun AemeathRoot() {
     MorningCheckInHost()
 }
 
-/** La imagen del cielo rosa de fondo, oscurecida para que el texto se lea bien. */
+/** Barra de pestañas flotante de vidrio. */
 @Composable
-fun AppBackground(blurred: Boolean = false) {
-    Image(
-        painterResource(R.drawable.app_background),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        // Cristal líquido: el cielo se desenfoca (Android 12+; en versiones anteriores no tiene efecto)
-        modifier = if (blurred) Modifier.fillMaxSize().blur(22.dp) else Modifier.fillMaxSize(),
-    )
+private fun GlassNavBar(selected: Int, onSelect: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp, top = 4.dp)
+            .glassPanel(corner = 30.dp, lensStrength = 1.3f)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+    ) {
+        TABS.forEachIndexed { index, item ->
+            val isSel = index == selected
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(if (isSel) colors.primary.copy(alpha = 0.22f) else Color.Transparent)
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 7.dp),
+            ) {
+                Icon(
+                    painterResource(item.icon),
+                    contentDescription = item.label,
+                    tint = if (isSel) colors.primary else colors.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    item.label,
+                    fontSize = 11.sp,
+                    fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (isSel) colors.primary else colors.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * El cielo de fondo (de día o de noche), con un velo para que el texto se lea.
+ * Es lo que el cristal líquido difumina y deforma.
+ */
+@Composable
+fun AppBackground() {
+    val day = LocalIsDay.current
+    val slot = LocalGlass.current
+    if (slot != null) SideEffect { slot.active = true }
     Box(
         Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0x9912082A), Color(0xB312082A), Color(0xE612082A)),
+            .then(if (slot != null) Modifier.layerBackdrop(slot.backdrop) else Modifier)
+            .background(if (day) DayMist else NightBlue),
+    ) {
+        Crossfade(targetState = day, animationSpec = tween(700), label = "cielo") { isDay ->
+            Image(
+                painterResource(if (isDay) R.drawable.app_background_day else R.drawable.app_background),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        if (day) {
+                            listOf(Color(0x33FFFFFF), Color(0x66F6F1FD), Color(0xB3F3EEFB))
+                        } else {
+                            listOf(Color(0x8012082A), Color(0xA612082A), Color(0xE012082A))
+                        },
+                    ),
                 ),
-            ),
-    )
+        )
+    }
 }
 
 /** Hora actual que se actualiza cada [periodMs] milisegundos. */

@@ -17,6 +17,7 @@ Sin anuncios, sin cuentas, sin internet y sin rastreo.
 - Sigue sonando con la **pantalla apagada** y se controla desde la notificación.
 - **Botón en Ajustes rápidos y widget** para reproducir o pausar sin abrir la app.
 - **Ajustes**: cristal líquido, decoración de temporada, guía de batería, respaldo del diario y mezclas, informe técnico y búsqueda de actualizaciones.
+- **Modo día y noche** (automático según la hora) y **cristal líquido** en Android 13 o superior.
 - Tema oscuro pensado para la noche.
 
 ### ¿Por qué los sonidos se generan por código?
@@ -110,3 +111,9 @@ Las contribuciones son bienvenidas: abre un *issue* o un *pull request*.
 ## Licencia
 
 [MIT](LICENSE)
+
+
+## Créditos
+
+- Cristal líquido: biblioteca [Backdrop](https://github.com/Kyant0/backdrop) de Kyant0 (Apache 2.0), incluida como código en `app/src/main/java/io/github/aemeath/glass`. Licencia en `third_party/`.
+- Iconos: [Material Icons](https://github.com/google/material-design-icons) de Google, estilo redondeado (Apache 2.0).
