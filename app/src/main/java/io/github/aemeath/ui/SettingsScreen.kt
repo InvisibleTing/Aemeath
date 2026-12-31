@@ -6,36 +6,28 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon as MaterialIcon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,14 +37,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aemeath.BuildConfig
@@ -83,17 +73,21 @@ fun requestBatteryExemption(context: Context) {
 }
 
 fun openAppDetails(context: Context) {
-    context.startActivity(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-    )
+    try {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    } catch (_: ActivityNotFoundException) {
+        toast(context, "No se pudieron abrir los ajustes del sistema")
+    }
 }
 
 private fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
+/** Pestaña Ajustes, con filas «nombre … valor» agrupadas en paneles de vidrio (estilo Rover). */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
+fun SettingsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val glass by AppSettings.glass.collectAsState()
@@ -104,6 +98,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var checking by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<String?>(null) }
     var restoreMessage by remember { mutableStateOf<String?>(null) }
+    var themeDialog by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
@@ -130,166 +125,136 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = bottomSpace()),
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .statusBarsPadding(),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                MaterialIcon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = MaterialTheme.colorScheme.onBackground)
-            }
-            Text(
-                "Ajustes",
-                style = MaterialTheme.typography.headlineSmall.copy(shadow = skyTextShadow()),
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        item { PageHeader("Ajustes", strap = "Aemeath ${BuildConfig.VERSION_NAME}") }
 
         // ---------- Apariencia ----------
-        SectionHeader("Apariencia", icon = R.drawable.ic_auto_mode)
-        NightCard(spacing = 8.dp) {
-            Text("Modo de la app", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(
-                "En automático se ve de día de 7:00 a 19:00 y de noche el resto del tiempo.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                ThemeMode.entries.forEach { mode ->
-                    Pill(
-                        mode.label,
-                        selected = themeMode == mode,
-                        onClick = { AppSettings.setThemeMode(mode) },
-                        modifier = Modifier.weight(1f),
-                        icon = when (mode) {
-                            ThemeMode.AUTO -> R.drawable.ic_auto_mode
-                            ThemeMode.DAY -> R.drawable.ic_sun
-                            ThemeMode.NIGHT -> R.drawable.ic_moon
-                        },
-                    )
-                }
+        item { SectionTitle("Apariencia", strap = "Cómo se ve") }
+        item {
+            GlassGroup {
+                OptionRow(
+                    "Modo de la app",
+                    onClick = { themeDialog = true },
+                    value = themeMode.label,
+                    description = "En automático es de día de 7:00 a 19:00",
+                    icon = when (themeMode) {
+                        ThemeMode.AUTO -> R.drawable.ic_auto_mode
+                        ThemeMode.DAY -> R.drawable.ic_sun
+                        ThemeMode.NIGHT -> R.drawable.ic_moon
+                    },
+                    first = true,
+                )
+                SwitchRow(
+                    "Cristal líquido",
+                    checked = glass && glassSupported,
+                    onChange = { AppSettings.setGlass(it) },
+                    description = if (glassSupported) {
+                        "Paneles de vidrio que deforman el cielo, con el borde iluminado"
+                    } else {
+                        "Necesita Android 13 o superior"
+                    },
+                    icon = R.drawable.ic_auto_mode,
+                    enabled = glassSupported,
+                )
+                SwitchRow(
+                    "Decoración de temporada",
+                    checked = seasonal,
+                    onChange = { AppSettings.setSeasonal(it) },
+                    description = "Nieve y estrellitas del 1 de diciembre al 6 de enero",
+                    icon = R.drawable.ic_star,
+                )
             }
-            Spacer(Modifier.height(6.dp))
-            SwitchRow(
-                title = "Cristal líquido",
-                description = if (glassSupported) {
-                    "Paneles de vidrio que difuminan y deforman el cielo, con el borde iluminado."
-                } else {
-                    "Necesita Android 13 o superior. En tu teléfono las tarjetas se ven translúcidas."
-                },
-                checked = glass && glassSupported,
-                enabled = glassSupported,
-                onChange = { AppSettings.setGlass(it) },
-            )
-            Spacer(Modifier.height(6.dp))
-            SwitchRow(
-                title = "Decoración de temporada",
-                description = "Nieve y estrellitas del 1 de diciembre al 6 de enero." +
-                    if (AppSettings.isHolidaySeason()) " ¡Ya es temporada!" else "",
-                checked = seasonal,
-                onChange = { AppSettings.setSeasonal(it) },
-            )
         }
 
-        // ---------- Batería ----------
-        SectionHeader("Sonido toda la noche", icon = R.drawable.ic_battery)
-        NightCard(highlight = !batteryOk, spacing = 8.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MaterialIcon(
-                    painterResource(if (batteryOk) R.drawable.ic_check else R.drawable.ic_warning),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+        // ---------- Toda la noche ----------
+        item { SectionTitle("Toda la noche", strap = "Que el sonido no se corte") }
+        item {
+            GlassGroup {
+                OptionRow(
+                    if (batteryOk) "Sin restricciones de batería" else "Permitir sonar toda la noche",
+                    onClick = { if (!batteryOk) requestBatteryExemption(context) else openAppDetails(context) },
+                    value = if (batteryOk) "Listo" else "Permitir",
+                    description = if (batteryOk) {
+                        "Android no cerrará la app para ahorrar batería"
+                    } else {
+                        "Android podría cerrar Aemeath mientras duermes"
+                    },
+                    icon = if (batteryOk) R.drawable.ic_check else R.drawable.ic_warning,
+                    first = true,
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (batteryOk) "Aemeath puede sonar toda la noche" else "Tu teléfono podría cortar el sonido",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                OptionRow(
+                    "Ajustes de la app en Android",
+                    onClick = { openAppDetails(context) },
+                    description = "En Xiaomi, POCO, Samsung o Motorola revisa «Inicio automático» y «Sin restricciones»",
+                    icon = R.drawable.ic_battery,
                 )
-            }
-            Text(
-                if (batteryOk) {
-                    "Android no cerrará la app para ahorrar batería."
-                } else {
-                    "Para ahorrar batería, Android puede cerrar Aemeath mientras duermes. Permite que siga funcionando."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "En Xiaomi, Samsung, Huawei, Oppo y otros, revisa también en los ajustes de la app opciones como " +
-                    "«Inicio automático», «Sin restricciones» o «Apps en suspensión».",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                if (!batteryOk) {
-                    Pill("Permitir", selected = true, onClick = { requestBatteryExemption(context) }, modifier = Modifier.weight(1f))
-                }
-                Pill("Ajustes de la app", selected = false, onClick = { openAppDetails(context) }, modifier = Modifier.weight(1f))
             }
         }
 
         // ---------- Acceso rápido ----------
-        SectionHeader("Acceso rápido", icon = R.drawable.ic_play)
-        NightCard(spacing = 8.dp) {
-            Text("Botón en Ajustes rápidos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(
-                "Baja el panel de arriba, toca el lápiz y arrastra «Aemeath». Pausa al instante o abre tu última mezcla.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (Build.VERSION.SDK_INT >= 33) {
-                Pill("Añadir botón", selected = false, onClick = { addQuickTile(context) })
-            }
-            Spacer(Modifier.height(6.dp))
-            Text("Widget", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(
-                "Mantén presionada la pantalla de inicio, entra a Widgets y busca «Aemeath».",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        item { SectionTitle("Acceso rápido", strap = "Sin abrir la app") }
+        item {
             val widgets = AppWidgetManager.getInstance(context)
-            if (widgets.isRequestPinAppWidgetSupported) {
-                Pill("Añadir widget", selected = false, onClick = {
-                    widgets.requestPinAppWidget(ComponentName(context, PlayerWidget::class.java), null, null)
-                })
+            GlassGroup {
+                OptionRow(
+                    "Botón en Ajustes rápidos",
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= 33) addQuickTile(context)
+                        else toast(context, "Baja el panel de arriba, toca el lápiz y arrastra «Aemeath»")
+                    },
+                    description = "Pausa o vuelve a poner tu última mezcla",
+                    value = if (Build.VERSION.SDK_INT >= 33) "Añadir" else null,
+                    icon = R.drawable.ic_play,
+                    first = true,
+                )
+                OptionRow(
+                    "Widget en la pantalla de inicio",
+                    onClick = {
+                        if (widgets.isRequestPinAppWidgetSupported) {
+                            widgets.requestPinAppWidget(ComponentName(context, PlayerWidget::class.java), null, null)
+                        } else {
+                            toast(context, "Mantén presionada la pantalla de inicio, entra a Widgets y busca «Aemeath»")
+                        }
+                    },
+                    description = "Reproducir y pausar desde tu pantalla",
+                    value = "Añadir",
+                    icon = R.drawable.ic_headphones,
+                )
             }
         }
 
         // ---------- Datos ----------
-        SectionHeader("Tus datos", icon = R.drawable.ic_save)
-        NightCard(spacing = 8.dp) {
-            Text(
-                "Guarda tu diario de sueño, tus mezclas y tus ajustes en un archivo. Así no los pierdes si cambias de teléfono.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Pill("Crear respaldo", selected = true, onClick = { exportLauncher.launch(Backup.suggestedName()) }, modifier = Modifier.weight(1f))
-                Pill("Restaurar", selected = false, onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.weight(1f))
+        item { SectionTitle("Tus datos", strap = "Diario, mezclas y ajustes") }
+        item {
+            GlassGroup {
+                OptionRow(
+                    "Crear respaldo",
+                    onClick = { exportLauncher.launch(Backup.suggestedName()) },
+                    description = "Guárdalo para no perderlo si cambias de teléfono",
+                    icon = R.drawable.ic_save,
+                    first = true,
+                )
+                OptionRow(
+                    "Restaurar respaldo",
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    description = "Se suma a lo que ya tienes, sin borrar nada",
+                    icon = R.drawable.ic_nav_diary,
+                )
             }
         }
 
         // ---------- Acerca de ----------
-        SectionHeader("Acerca de", icon = R.drawable.ic_headphones)
-        NightCard(spacing = 8.dp) {
-            Text("Aemeath ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(
-                "Gratis, sin anuncios y de código abierto.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Pill(
+        item { SectionTitle("Acerca de", strap = "Gratis y de código abierto") }
+        item {
+            GlassGroup {
+                OptionRow(
                     if (checking) "Buscando…" else "Buscar actualizaciones",
-                    selected = true,
                     enabled = !checking,
                     onClick = {
                         scope.launch {
@@ -303,24 +268,79 @@ fun SettingsScreen(onBack: () -> Unit) {
                             }
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    value = Updater.currentName,
+                    icon = R.drawable.ic_check,
+                    first = true,
+                )
+                OptionRow(
+                    "Informe técnico",
+                    onClick = { report = TechReport.build(context) },
+                    description = "Cópialo cuando reportes un problema",
+                    icon = R.drawable.ic_warning,
+                )
+                OptionRow(
+                    "Ver en GitHub",
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.GITHUB_REPO}"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } catch (_: ActivityNotFoundException) {
+                            toast(context, "No hay un navegador instalado.")
+                        }
+                    },
+                    value = BuildConfig.GITHUB_REPO.substringAfter('/'),
+                    icon = R.drawable.ic_star_border,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Pill("Informe técnico", selected = false, onClick = { report = TechReport.build(context) }, modifier = Modifier.weight(1f))
-                Pill("Ver en GitHub", selected = false, onClick = {
-                    try {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.GITHUB_REPO}"))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    } catch (_: ActivityNotFoundException) {
-                        toast(context, "No hay un navegador instalado.")
-                    }
-                }, modifier = Modifier.weight(1f))
+        }
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                StarLine()
+                Text(
+                    "Letras: Pinyon Script, EB Garamond y Montserrat (OFL). Cristal: Backdrop de Kyant0. Iconos: Material Icons.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
             }
         }
-        Spacer(Modifier.height(24.dp))
+    }
+
+    if (themeDialog) {
+        AlertDialog(
+            onDismissRequest = { themeDialog = false },
+            icon = { IconBadge(R.drawable.ic_auto_mode, contentDescription = null, size = 44.dp, active = true) },
+            title = { Text("Modo de la app") },
+            text = {
+                Column {
+                    ThemeMode.entries.forEachIndexed { i, mode ->
+                        OptionRow(
+                            mode.label,
+                            onClick = {
+                                AppSettings.setThemeMode(mode)
+                                themeDialog = false
+                            },
+                            value = if (mode == themeMode) "✓" else null,
+                            description = when (mode) {
+                                ThemeMode.AUTO -> "Según la hora del día"
+                                ThemeMode.DAY -> "Cielo claro siempre"
+                                ThemeMode.NIGHT -> "Cielo de noche siempre"
+                            },
+                            icon = when (mode) {
+                                ThemeMode.AUTO -> R.drawable.ic_auto_mode
+                                ThemeMode.DAY -> R.drawable.ic_sun
+                                ThemeMode.NIGHT -> R.drawable.ic_moon
+                            },
+                            first = i == 0,
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { themeDialog = false }) { Text("Cerrar") } },
+        )
     }
 
     report?.let { text -> TechReportDialog(text, onDismiss = { report = null }) }
@@ -340,7 +360,7 @@ private fun addQuickTile(context: Context) {
     manager.requestAddTileService(
         ComponentName(context, QuickTile::class.java),
         "Aemeath",
-        Icon.createWithResource(context, R.drawable.ic_notification),
+        android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_notification),
         context.mainExecutor,
     ) { result ->
         val text = when (result) {
@@ -349,24 +369,6 @@ private fun addQuickTile(context: Context) {
             else -> null
         }
         if (text != null) toast(context, text)
-    }
-}
-
-@Composable
-private fun SwitchRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-    enabled: Boolean = true,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
 

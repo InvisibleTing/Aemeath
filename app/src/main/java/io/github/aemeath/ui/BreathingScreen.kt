@@ -38,6 +38,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -108,70 +115,69 @@ fun BreathingScreen() {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .statusBarsPadding()
+            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = bottomSpace()),
     ) {
-        Text("Respiración guiada", style = MaterialTheme.typography.headlineSmall, color = colors.primary)
-        Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            PATTERNS.forEachIndexed { index, p ->
-                val onClick = {
-                    selected = index
-                    running = false
-                }
-                val padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                if (index == selected) {
-                    Button(onClick = onClick, contentPadding = padding, modifier = Modifier.weight(1f)) {
-                        Text(p.name, maxLines = 1)
-                    }
-                } else {
-                    OutlinedButton(onClick = onClick, contentPadding = padding, modifier = Modifier.weight(1f)) {
-                        Text(p.name, maxLines = 1)
-                    }
-                }
-            }
-        }
+        PageHeader("Respirar", strap = "Respiración guiada")
+        TextTabs(
+            items = PATTERNS.map { it.name },
+            selected = selected,
+            onSelect = {
+                selected = it
+                running = false
+            },
+            scroll = false,
+        )
 
         Spacer(Modifier.weight(1f))
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(270.dp)
+                .size(280.dp)
                 .clip(CircleShape)
                 .clickable { running = !running },
         ) {
+            // Anillo con estrellas: marca el tamaño máximo del círculo
+            Canvas(Modifier.fillMaxSize()) {
+                val r = size.minDimension / 2 - 4.dp.toPx()
+                drawCircle(colors.primary.copy(alpha = 0.35f), r, style = Stroke(1.dp.toPx()))
+                for (i in 0 until 8) {
+                    val a = i / 8f * 2f * PI.toFloat()
+                    drawStar(Offset(center.x + cos(a) * r, center.y + sin(a) * r), 4.dp.toPx(), colors.primary.copy(alpha = 0.7f))
+                }
+            }
             Box(
                 Modifier
                     .fillMaxSize()
+                    .padding(10.dp)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
                     }
                     .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFFF5A6D3), Color(0xFF5A2C80)))),
+                    .background(Brush.radialGradient(listOf(Color(0xFFF5A6D3), Color(0xFF9A6FD6), Color(0xFF5A2C80)))),
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     if (running) phase else "Toca para\nempezar",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = Color.White,
                     textAlign = TextAlign.Center,
                 )
                 if (running) {
-                    Text("$count", fontSize = 44.sp, color = Color.White)
+                    Text("$count", style = AeType.Big, color = Color.White)
                 }
             }
         }
         Spacer(Modifier.weight(1f))
 
-        Text(
-            pattern.description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        NightCard(spacing = 4.dp) {
+            Strap("Cómo se hace")
+            Text(pattern.description, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        }
         if (running) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { running = false }) { Text("Detener") }
+            Spacer(Modifier.height(10.dp))
+            AeButton("Detener", onClick = { running = false }, primary = false)
         }
     }
 }

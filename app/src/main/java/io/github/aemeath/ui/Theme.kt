@@ -79,7 +79,7 @@ fun rememberIsDay(): Boolean {
 @Composable
 fun AemeathTheme(day: Boolean = false, content: @Composable () -> Unit) {
     val colors = if (day) DayColors else NightColors
-    MaterialTheme(colorScheme = colors) {
+    MaterialTheme(colorScheme = colors, typography = AemeathTypography) {
         // Color de texto por defecto: sin esto, el texto fuera de una superficie salía negro
         CompositionLocalProvider(
             LocalContentColor provides colors.onBackground,

@@ -16,64 +16,49 @@ import kotlin.math.sin
 class Rain : SoundGenerator() {
     private val pink = PinkNoise()
     private val brown = BrownNoise()
-    private val hiss = Biquad().set(BAND_PASS, 3500f, 0.5f)
-    private val body = Biquad().set(LOW_PASS, 900f)
+    private val hissHp = Biquad().set(HIGH_PASS, 350f)
+    private val hissLp = Biquad().set(LOW_PASS, 7500f)
+    private val body = Biquad().set(LOW_PASS, 700f)
     private val intensity = SmoothRandom(6f, 0.7f, 1f, rnd)
-    private val drops = Array(6) { Drop() }
+    private val drops = Array(12) { NoiseBurst() }
     private var slot = 0
 
     override fun next(): Float {
         val i = intensity.next()
-        var v = hiss.process(pink.next()) * 0.9f * i + body.process(brown.next()) * 0.35f * i
-        // Gotas cercanas (~70 por segundo)
-        if (rnd.nextFloat() < 70f / SAMPLE_RATE * i) {
-            drops[slot].fire(rnd.range(1200f, 6200f), 3f, rnd.range(0.2f, 0.8f), rnd.range(3f, 12f))
+        var v = hissLp.process(hissHp.process(pink.next())) * 1.05f * i + body.process(brown.next()) * 0.30f * i
+        // Gotas cercanas (~110 por segundo), casi todas suaves y alguna más fuerte
+        if (rnd.nextFloat() < 110f / SAMPLE_RATE * i) {
+            val a = rnd.nextFloat().let { it * it }
+            drops[slot].fire(rnd.range(1500f, 3000f), rnd.range(4000f, 9000f), 0.15f + 0.7f * a, rnd.range(1.5f, 5f))
             slot = (slot + 1) % drops.size
         }
         val w = white()
         for (d in drops) v += d.process(w)
-        return v
+        return v * 0.8f
     }
 }
 
 class RoofRain : SoundGenerator() {
     private val pink = PinkNoise()
     private val brown = BrownNoise()
-    private val roar = Biquad().set(LOW_PASS, 1600f)
-    private val roarHp = Biquad().set(HIGH_PASS, 220f)
+    private val roar = Biquad().set(LOW_PASS, 1500f)
+    private val roarHp = Biquad().set(HIGH_PASS, 180f)
     private val intensity = SmoothRandom(5f, 0.75f, 1f, rnd)
-    private val drops = Array(10) { Drop() }
+    private val drops = Array(16) { NoiseBurst() }
     private var slot = 0
-
-    // Gotera del canal: un "plic" tonal de vez en cuando
-    private var dripEnv = 0f
-    private var dripFreq = 600.0
-    private var dripPhase = 0.0
-    private val dripDecay = exp(-1f / (SAMPLE_RATE * 0.05f))
 
     override fun next(): Float {
         val i = intensity.next()
         var v = roarHp.process(roar.process(brown.next() * 0.2f + pink.next() * 0.9f)) * 1.1f * i
-        // Golpeteo sobre el techo (~140 por segundo)
-        if (rnd.nextFloat() < 140f / SAMPLE_RATE * i) {
-            drops[slot].fire(rnd.range(700f, 2500f), 2.5f, rnd.range(0.2f, 0.7f), rnd.range(3f, 9f))
+        // Golpeteo sobre el techo (~150 por segundo). Antes había una "gotera" con tono que sonaba a pitido.
+        if (rnd.nextFloat() < 150f / SAMPLE_RATE * i) {
+            val a = rnd.nextFloat().let { it * it }
+            drops[slot].fire(rnd.range(300f, 700f), rnd.range(1500f, 3200f), 0.25f + 0.8f * a, rnd.range(3f, 9f))
             slot = (slot + 1) % drops.size
         }
         val w = white()
         for (d in drops) v += d.process(w)
-
-        if (dripEnv < 0.001f && rnd.nextFloat() < 0.8f / SAMPLE_RATE) {
-            dripEnv = 1f
-            dripFreq = rnd.range(500f, 1000f).toDouble()
-            dripPhase = 0.0
-        }
-        if (dripEnv >= 0.001f) {
-            dripPhase += 2.0 * PI * dripFreq / SAMPLE_RATE
-            dripFreq *= 1.00001
-            v += sin(dripPhase).toFloat() * dripEnv * 0.25f
-            dripEnv *= dripDecay
-        }
-        return v
+        return v * 0.69f
     }
 }
 

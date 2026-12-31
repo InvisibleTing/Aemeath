@@ -118,3 +118,48 @@ class Drop {
         return v
     }
 }
+
+/**
+ * Ráfaga de ruido sin resonancia (gotas, golpecitos).
+ * Usa filtros de un polo, que no "suenan" a ninguna nota: así las gotas
+ * nunca se oyen como pitidos.
+ */
+class NoiseBurst {
+    private var env = 0f
+    private var attacking = false
+    private var amp = 0f
+    private var decay = 0.99f
+    private var lpA = 1f
+    private var hpA = 0f
+    private var lp = 0f
+    private var hpX = 0f
+    private var hpY = 0f
+
+    /** [lowHz]..[highHz]: banda de la gota; [ms]: cuánto dura. */
+    fun fire(lowHz: Float, highHz: Float, amplitude: Float, ms: Float) {
+        env = 0f
+        attacking = true
+        amp = amplitude
+        decay = kotlin.math.exp(-1f / (SAMPLE_RATE * ms / 1000f))
+        lpA = 1f - kotlin.math.exp(-2f * PI.toFloat() * highHz / SAMPLE_RATE)
+        hpA = kotlin.math.exp(-2f * PI.toFloat() * lowHz / SAMPLE_RATE)
+    }
+
+    fun process(noise: Float): Float {
+        if (!attacking && env < 0.0005f) return 0f
+        if (attacking) {
+            env += 0.25f // ataque de ~0.1 ms: sin chasquido
+            if (env >= 1f) {
+                env = 1f
+                attacking = false
+            }
+        } else {
+            env *= decay
+        }
+        lp += lpA * (noise - lp)
+        val y = hpA * (hpY + lp - hpX)
+        hpX = lp
+        hpY = y
+        return y * env * amp
+    }
+}

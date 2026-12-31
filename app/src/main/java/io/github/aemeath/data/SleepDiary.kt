@@ -40,10 +40,6 @@ object SleepDiary {
     private const val KEY_NIGHTS = "sleep_nights"
     private const val KEY_OPEN = "sleep_open"
 
-    /** Horas en las que poner sonidos empieza a registrar la noche automáticamente. */
-    private const val NIGHT_FROM = 18
-    private const val NIGHT_TO = 5
-
     /** Desde cuántas horas después de acostarte se ofrece la tarjeta de la mañana. */
     const val CHECK_IN_AFTER_HOURS = 3
 
@@ -67,17 +63,13 @@ object SleepDiary {
 
     fun isNightTime(now: Long = System.currentTimeMillis()): Boolean {
         val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
-        return hour >= NIGHT_FROM || hour < NIGHT_TO
+        return hour >= 18 || hour < 5
     }
 
-    /** Se llama al empezar a sonar. De noche abre el registro automáticamente. */
-    fun onSoundsStarted(sounds: Collection<SoundType>) {
-        if (_open.value != null) return
-        if (!isNightTime()) return
-        startNight(sounds)
-    }
-
-    /** Empieza a registrar la noche a mano (por ejemplo, una siesta o si te acuestas temprano). */
+    /**
+     * Empieza a registrar la noche. Solo pasa cuando tocas «Empezar a dormir» en la pestaña Dormir:
+     * antes se encendía solo al poner sonidos de noche, y arrancaba con solo abrir la app.
+     */
     fun startNight(sounds: Collection<SoundType>) {
         if (_open.value != null) return
         val night = OpenNight(System.currentTimeMillis(), sounds.map { it.name })
@@ -93,7 +85,9 @@ object SleepDiary {
     /** True si ya pasó suficiente tiempo como para preguntar cómo dormiste. */
     fun isReadyForCheckIn(now: Long = System.currentTimeMillis()): Boolean {
         val o = _open.value ?: return false
-        return now - o.start >= CHECK_IN_AFTER_HOURS * HOUR
+        // Solo de mañana: si te despiertas a media noche y abres la app, no te pregunta
+        val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
+        return now - o.start >= CHECK_IN_AFTER_HOURS * HOUR && hour in 5..14
     }
 
     /** Cierra la noche con las respuestas de la mañana y devuelve la noche guardada. */

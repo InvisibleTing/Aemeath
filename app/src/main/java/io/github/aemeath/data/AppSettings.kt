@@ -16,6 +16,7 @@ object AppSettings {
     private const val KEY_GLASS_AUTO_OFF = "liquid_glass_auto_off"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_SEASONAL = "seasonal"
+    private const val KEY_SLEEP_SOUNDS = "sleep_starts_sounds"
     private const val KEY_BATTERY_TIP = "battery_tip_dismissed"
     private const val KEY_CRASH = "last_crash"
 
@@ -37,6 +38,10 @@ object AppSettings {
     var glassAutoOff: Boolean = false
         private set
 
+    private val _sleepStartsSounds = MutableStateFlow(true)
+    /** Al tocar «Empezar a dormir» también empiezan a sonar tus sonidos. */
+    val sleepStartsSounds: StateFlow<Boolean> = _sleepStartsSounds.asStateFlow()
+
     private val _batteryTipDismissed = MutableStateFlow(false)
     val batteryTipDismissed: StateFlow<Boolean> = _batteryTipDismissed.asStateFlow()
 
@@ -48,6 +53,7 @@ object AppSettings {
         glassAutoOff = prefs.getBoolean(KEY_GLASS_AUTO_OFF, false)
         if (glassAutoOff) prefs.edit().remove(KEY_GLASS_AUTO_OFF).apply()
         _seasonal.value = prefs.getBoolean(KEY_SEASONAL, true)
+        _sleepStartsSounds.value = prefs.getBoolean(KEY_SLEEP_SOUNDS, true)
         _batteryTipDismissed.value = prefs.getBoolean(KEY_BATTERY_TIP, false)
         installCrashRecorder()
     }
@@ -74,6 +80,11 @@ object AppSettings {
         if (!_glass.value) return
         _glass.value = false
         prefs.edit().putBoolean(KEY_GLASS, false).commit()
+    }
+
+    fun setSleepStartsSounds(on: Boolean) {
+        _sleepStartsSounds.value = on
+        prefs.edit().putBoolean(KEY_SLEEP_SOUNDS, on).apply()
     }
 
     fun setSeasonal(on: Boolean) {

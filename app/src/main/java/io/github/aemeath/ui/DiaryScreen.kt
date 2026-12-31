@@ -1,6 +1,20 @@
 package io.github.aemeath.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import io.github.aemeath.data.AppSettings
+import io.github.aemeath.data.OpenNight
+import io.github.aemeath.playback.SoundController
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,87 +71,90 @@ private class Bar(val label: String, val hours: Float?, val score: Int?)
 
 private val ES: Locale = Locale.forLanguageTag("es")
 
+/**
+ * Pestaña Dormir: el diario de sueño se enciende y se apaga solo desde aquí,
+ * con «Empezar a dormir» y «Desperté». Debajo, las estadísticas y las noches.
+ */
 @Composable
-fun DiaryScreen() {
+fun SleepScreen() {
     val nights by SleepDiary.nights.collectAsState()
     val open by SleepDiary.open.collectAsState()
+    val startsSounds by AppSettings.sleepStartsSounds.collectAsState()
     var periodIndex by rememberSaveable { mutableStateOf(0) }
     var toDelete by remember { mutableStateOf<SleepNight?>(null) }
+    var confirmCancel by remember { mutableStateOf(false) }
     val period = Period.entries[periodIndex]
-    val now = rememberNow(60_000L)
+    val now = rememberNow(if (open != null) 1_000L else 60_000L)
 
     val windowStart = startOfWindow(period, now)
     val inWindow = nights.filter { it.wake >= windowStart }
     val bars = buildBars(nights, period, now)
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = bottomSpace()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
     ) {
+        item { PageHeader("Dormir", strap = "Tu diario de sueño") }
+
         item {
-            Text(
-                "Diario de sueño",
-                style = MaterialTheme.typography.headlineSmall.copy(shadow = skyTextShadow()),
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                "Tus noches, guardadas solo en este teléfono.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            SleepToggleCard(
+                open = open,
+                now = now,
+                onStart = {
+                    if (startsSounds && SoundController.sounds.value.isNotEmpty()) SoundController.play()
+                    SleepDiary.startNight(SoundController.sounds.value.keys)
+                },
+                onWake = { CheckInRequest.open() },
+                onCancel = { confirmCancel = true },
             )
         }
 
-        if (open != null) {
-            item {
-                NightCard(highlight = true) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(R.drawable.ic_sleeping, contentDescription = null, size = 40.dp, active = true)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Registrando tu noche", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            val start = open?.start ?: now
-                            Text(
-                                "Desde las ${formatClock(start)} · ${formatDuration(((now - start) / 60_000L).toInt())}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Pill("Desperté", selected = true, onClick = { CheckInRequest.open() })
-                    }
-                }
+        item {
+            GlassGroup {
+                SwitchRow(
+                    "Poner mis sonidos al empezar",
+                    checked = startsSounds,
+                    onChange = { AppSettings.setSleepStartsSounds(it) },
+                    description = "Suenan los últimos sonidos que elegiste.",
+                    icon = R.drawable.ic_headphones,
+                    first = true,
+                )
             }
         }
 
         if (nights.isEmpty()) {
             item {
-                NightCard {
-                    Text("Aún no hay noches registradas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(6.dp))
+                NightCard(spacing = 6.dp) {
+                    Strap("Cómo funciona")
+                    Text("Aún no hay noches registradas", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Por la noche, al poner sonidos, Aemeath empieza a contar tu tiempo de sueño. " +
-                            "En la mañana te preguntará cómo dormiste y calificará tu noche de 0 a 100.",
+                        "Toca «Empezar a dormir» al acostarte. Al despertar toca «Desperté»: te preguntaremos " +
+                            "cómo dormiste y calificaremos tu noche de 0 a 100. Nada empieza solo.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            return@LazyColumn
-        }
+        } else {
+            item { SectionTitle("Tus noches", strap = "Estadísticas") }
 
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Period.entries.forEachIndexed { i, p ->
-                    Pill(p.label, selected = i == periodIndex, onClick = { periodIndex = i }, modifier = Modifier.weight(1f))
-                }
+            item {
+                TextTabs(
+                    items = Period.entries.map { it.label },
+                    selected = periodIndex,
+                    onSelect = { periodIndex = it },
+                    scroll = false,
+                )
             }
-        }
 
         item { SummaryRow(inWindow, nights) }
 
         item {
             NightCard {
-                Text("Horas dormidas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Strap("Horas dormidas")
                 Text(
                     "La franja clara marca lo recomendado: de 7 a 9 horas.",
                     style = MaterialTheme.typography.bodySmall,
@@ -150,10 +167,26 @@ fun DiaryScreen() {
 
         item { InsightsCard(inWindow) }
 
-        item { SectionHeader("Noches recientes", trailing = "${nights.size} en total") }
-        items(nights.takeLast(20).reversed(), key = { it.bedtime }) { night ->
-            NightRow(night, onDelete = { toDelete = night })
+            item { SectionTitle("Noches recientes", strap = "Historial", trailing = "${nights.size} en total") }
+            items(nights.takeLast(20).reversed(), key = { it.bedtime }) { night ->
+                NightRow(night, onDelete = { toDelete = night })
+            }
         }
+    }
+
+    if (confirmCancel) {
+        AlertDialog(
+            onDismissRequest = { confirmCancel = false },
+            title = { Text("¿Cancelar esta noche?") },
+            text = { Text("Se deja de registrar y no se guarda en el diario.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    SleepDiary.discardOpen()
+                    confirmCancel = false
+                }) { Text("Cancelar noche") }
+            },
+            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Seguir") } },
+        )
     }
 
     toDelete?.let { night ->
@@ -169,6 +202,85 @@ fun DiaryScreen() {
             },
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancelar") } },
         )
+    }
+}
+
+// ---------------- Encendido y apagado ----------------
+
+@Composable
+private fun SleepToggleCard(open: OpenNight?, now: Long, onStart: () -> Unit, onWake: () -> Unit, onCancel: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val on = open != null
+    val glow by animateFloatAsState(if (on) 1f else 0f, Fluid.spring(0.7f), label = "luna")
+    NightCard(highlight = on) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Strap(if (on) "Registrando tu noche" else "Diario apagado")
+            Spacer(Modifier.height(14.dp))
+            // El botón grande: luna para empezar, sol para despertar
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(132.dp)
+                    .pressable(if (on) onWake else onStart),
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val c = center
+                    drawCircle(colors.primary.copy(alpha = 0.10f + 0.12f * glow), size.minDimension / 2)
+                    drawCircle(colors.primary.copy(alpha = 0.35f + 0.4f * glow), size.minDimension / 2, style = Stroke(1.5.dp.toPx()))
+                    // Estrellitas alrededor, más visibles mientras duermes
+                    for (i in 0 until 6) {
+                        val a = i / 6f * 2f * PI.toFloat() + 0.4f
+                        val r = size.minDimension / 2 + 2.dp.toPx()
+                        drawStar(
+                            Offset(c.x + cos(a) * r, c.y + sin(a) * r),
+                            (3f + 2f * glow).dp.toPx(),
+                            colors.primary.copy(alpha = 0.4f + 0.6f * glow),
+                        )
+                    }
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(colors.primary, colors.secondary))),
+                ) {
+                    Icon(
+                        painterResource(if (on) R.drawable.ic_morning else R.drawable.ic_night),
+                        contentDescription = null,
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(46.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            if (open != null) {
+                val minutes = ((now - open.start) / 60_000L).toInt()
+                Text(
+                    formatRemaining(now - open.start),
+                    style = AeType.Big,
+                    color = colors.onSurface,
+                )
+                Text(
+                    "Te acostaste a las ${formatClock(open.start)} · ${formatDuration(minutes)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    AeButton("Desperté", onClick = onWake, icon = R.drawable.ic_morning, modifier = Modifier.weight(1f))
+                    AeButton("Cancelar", onClick = onCancel, icon = R.drawable.ic_close, primary = false, modifier = Modifier.weight(1f))
+                }
+            } else {
+                Text("Empezar a dormir", style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+                Text(
+                    "Toca la luna al acostarte. El diario solo cuenta cuando tú lo enciendes.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
@@ -362,7 +474,7 @@ private fun InsightsCard(inWindow: List<SleepNight>) {
     }
 
     NightCard {
-        Text("Lo que dicen tus noches", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Strap("Lo que dicen tus noches")
         Spacer(Modifier.height(8.dp))
         lines.forEach { (icon, line) ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {

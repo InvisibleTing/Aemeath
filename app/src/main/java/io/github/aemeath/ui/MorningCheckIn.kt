@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import io.github.aemeath.data.OpenNight
 import io.github.aemeath.data.SleepDiary
 import io.github.aemeath.data.SleepNight
+import io.github.aemeath.playback.SoundController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,6 +79,7 @@ fun MorningCheckInHost() {
             night = night,
             onSave = { wake, latency, wakes, rating ->
                 result = SleepDiary.complete(wake, latency, wakes, rating)
+                SoundController.pause() // ya despertaste: los sonidos se apagan suavemente
                 CheckInRequest.close()
             },
             onLater = {

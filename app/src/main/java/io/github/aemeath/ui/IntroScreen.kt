@@ -153,7 +153,7 @@ fun IntroScreen(onFinished: () -> Unit) {
         ).forEach { (color, dx) ->
             Text(
                 "AEMEATH",
-                fontFamily = FontFamily.Serif,
+                fontFamily = Garamond,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 30.sp,
                 letterSpacing = 10.sp,
@@ -167,7 +167,7 @@ fun IntroScreen(onFinished: () -> Unit) {
         if (AppSettings.showSeasonal()) {
             Text(
                 "Felices fiestas",
-                fontFamily = FontFamily.Serif,
+                fontFamily = Garamond,
                 fontSize = 15.sp,
                 letterSpacing = 4.sp,
                 color = PINK.copy(alpha = nameIn),
