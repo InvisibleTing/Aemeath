@@ -1,7 +1,9 @@
 ## ✨ Novedades
 
-- **Iconos nuevos:** los emojis se cambiaron por iconos redondeados en rosa y lavanda, a juego con la app: sonidos, categorías, barra de abajo, botones y diario.
-- **Letras que se leen bien:** los títulos de las tarjetas (Ajustes, Diario de sueño y otros) salían casi negros. Ahora son claros de noche y oscuros de día, con una sombra suave sobre el cielo.
-- **Modo día y noche ☀️🌙:** un cielo pastel de día y el de siempre de noche. Cámbialo con el botón de arriba en el inicio, o en Ajustes → Apariencia (Automático, Día o Noche). En automático es de día de 7:00 a 19:00.
-- **Cristal líquido de verdad:** el mismo vidrio de Shorekeeper. Las tarjetas, los sonidos y la barra de abajo difuminan y deforman el cielo, con el borde iluminado. Viene encendido (Android 13 o superior) y se puede apagar en Ajustes. Si falla en tu teléfono, se apaga solo y te avisa.
-- **Barra de abajo flotante** de vidrio, con iconos nuevos.
+- **Interfaz nueva**, inspirada en Rover y Shorekeeper: nombres de pantalla en letra caligráfica, títulos en Garamond, etiquetas pequeñas en mayúsculas y «la línea con estrella» en separadores, interruptores, pestañas y volumen.
+- **Barra de abajo con lente:** flota sobre el cielo, la lente sigue a la pestaña y la puedes arrastrar con el dedo. También puedes deslizar de una pantalla a otra.
+- **Nueva pestaña Dormir:** el diario de sueño ya no empieza solo al abrir la app ni al poner sonidos. Ahora lo enciendes con «Empezar a dormir» y lo apagas con «Desperté», con cronómetro y opción de «Cancelar». Al despertar, los sonidos se apagan solos.
+- **La pregunta de la mañana** ya no aparece si abres la app a media noche: solo de 5:00 a 14:00.
+- **Lluvia y lluvia en el techo sin pitido:** las gotas sonaban con un tono agudo y el techo tenía una «gotera» que pitaba. Se rehicieron con ruido sin resonancia.
+- **Ajustes es ahora una pestaña**, con filas más claras y el modo día/noche dentro.
+- **Sonidos por categoría:** pestañas arriba (Todos, Lluvia y tormenta, Naturaleza…) para encontrar más rápido lo que buscas.

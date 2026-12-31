@@ -116,4 +116,5 @@ Las contribuciones son bienvenidas: abre un *issue* o un *pull request*.
 ## Créditos
 
 - Cristal líquido: biblioteca [Backdrop](https://github.com/Kyant0/backdrop) de Kyant0 (Apache 2.0), incluida como código en `app/src/main/java/io/github/aemeath/glass`. Licencia en `third_party/`.
+- Letras: Pinyon Script, EB Garamond y Montserrat (SIL Open Font License). Licencias en `third_party/`.
 - Iconos: [Material Icons](https://github.com/google/material-design-icons) de Google, estilo redondeado (Apache 2.0).

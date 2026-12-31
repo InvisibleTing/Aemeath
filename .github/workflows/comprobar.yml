@@ -1,6 +1,6 @@
 name: Comprobar compilación
 
-# En cualquier rama que no sea main: solo compila para revisar que no haya errores.
+# En cualquier rama que no sea main: compila el APK completo (firmado con la clave de pruebas) para revisar que no haya errores.
 # No firma ni publica nada.
 on:
   push:
@@ -22,4 +22,4 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew compileReleaseKotlin --no-daemon
+          ./gradlew assembleRelease --no-daemon
